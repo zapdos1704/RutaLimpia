@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>RutaLimpia — Incidencias</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap"/>
-<link rel="stylesheet" href="shared.css?v=9401b989"/>
+<link rel="stylesheet" href="shared.css?v=af8e90d1"/>
 <style>
 /* ── Específico de Incidencias ── */
 .main {
@@ -295,16 +295,16 @@
   .form-row    { grid-template-columns: 1fr; }
 }
 </style>
-<link rel="stylesheet" href="mobile.css?v=9401b989"/>
+<link rel="stylesheet" href="mobile.css?v=af8e90d1"/>
 <!-- rl-hints:start -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin/>
 <link rel="preconnect" href="https://psbxfrwcubgwmycztiqu.supabase.co" crossorigin/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link rel="modulepreload" href="icons.js?v=9401b989"/>
-<link rel="modulepreload" href="db.js?v=9401b989"/>
-<link rel="modulepreload" href="events.js?v=9401b989"/>
-<link rel="modulepreload" href="service-stats.js?v=9401b989"/>
+<link rel="modulepreload" href="icons.js?v=af8e90d1"/>
+<link rel="modulepreload" href="db.js?v=af8e90d1"/>
+<link rel="modulepreload" href="events.js?v=af8e90d1"/>
+<link rel="modulepreload" href="service-stats.js?v=af8e90d1"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/+esm"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/functions-js@2.116.0/+esm"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/realtime-js@2.116.0/+esm"/>
@@ -347,7 +347,7 @@
             <div class="page-title">Incidencias</div>
             <div class="page-sub">Registro y seguimiento de eventos en campo</div>
           </div>
-          <button class="btn-new" onclick="openModal()">
+          <button class="btn-new" id="inc-new" hidden onclick="openModal()">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="white"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
             Nueva incidencia
           </button>
@@ -399,7 +399,7 @@
 <div class="modal-overlay" id="modal-overlay" onclick="handleOverlayClick(event)">
   <div class="modal">
     <div class="modal-header">
-      <span class="modal-title"><svg class="ic ic-yellow" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg> Nueva incidencia</span>
+      <span class="modal-title"><svg class="ic ic-yellow" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg> <span id="inc-form-title">Nueva incidencia</span></span>
       <button class="modal-close" onclick="closeModal()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
     </div>
     <div class="modal-body">
@@ -472,17 +472,17 @@
 
 <script type="module" id="rl-icons-bridge">
   /* Publica window.rlIcon antes de que shared.js pinte nada. */
-  import './icons.js?v=9401b989';
+  import './icons.js?v=af8e90d1';
 </script>
-<script src="shared.js?v=9401b989"></script>
+<script src="shared.js?v=af8e90d1"></script>
 <script type="module">
 import {
-  getCollections, getVehicles, getTelemetry, resolveCollection, insertIncident,
+  getCollections, getVehicles, getTelemetry, resolveCollection, insertIncident, updateIncident, cancelIncident,
   getRoutes, getDrivers, getAllUsers, getShifts, getFleetEvents,
   getSession, getCurrentUserProfile, getNotifications, signOut,
-} from './db.js?v=9401b989';
-import { icon } from './icons.js?v=9401b989';
-import { deriveDeviceIncidents, timeAgo, shortTime } from './events.js?v=9401b989';
+} from './db.js?v=af8e90d1';
+import { icon } from './icons.js?v=af8e90d1';
+import { deriveDeviceIncidents, timeAgo, shortTime } from './events.js?v=af8e90d1';
 
 /* ── SESIÓN / LOGOUT ── */
 window.doLogout = async function() {
@@ -567,8 +567,8 @@ function renderIncidents(list, deviceList = []) {
   }
   /* Lo del dispositivo va primero: está pasando ahora mismo. */
   el.innerHTML = deviceList.map(deviceCard).join('') + list.map(i => {
-    const isHigh = i.priority === 'high';
     const isInc  = i.status === 'incomplete';
+    const isHigh = i.priority === 'high' && isInc; /* cancelada pesa más que la prioridad */
     const veh    = i.vehicle?.economic_number || '—';
     const route  = i.route?.name || '—';
     const reason = i.incomplete_reason || (i.status === 'cancelled' ? 'Colección cancelada' : i.status);
@@ -593,7 +593,9 @@ function renderIncidents(list, deviceList = []) {
         ${badge || '<span class="badge badge-gray">Pendiente</span>'}
         <div class="inc-actions">
           <button class="btn-inc outline" onclick="verEnMapa('${i.vehicle_id || ''}','${i.route_id || ''}')">Ver en mapa</button>
-          ${i.status !== 'completed' ? `<button class="btn-inc primary" onclick="markResolved('${i.id}',this)">Marcar resuelta</button>` : ''}
+          ${_canManage ? `<button class="btn-inc outline" onclick="openModal('${i.id}')">Editar</button>` : ''}
+          ${_canManage && i.status === 'incomplete' ? `<button class="btn-inc outline" onclick="cancelInc('${i.id}',this)">Cancelar</button>` : ''}
+          ${_canManage && i.status !== 'completed' ? `<button class="btn-inc primary" onclick="markResolved('${i.id}',this)">Marcar resuelta</button>` : ''}
         </div>
       </div>
     </div>`;
@@ -617,7 +619,7 @@ window.markResolved = async function(id, btn) {
     showToast('Marcada como resuelta', 'success');;
     await loadData();
   } catch(err) {
-    showToast('Error: ' + (err.message||'No se pudo guardar', 'error'));;
+    showToast(err.message || 'No se pudo guardar', 'error');
     btn.disabled = false;
     btn.textContent = 'Marcar resuelta';
   }
@@ -694,15 +696,47 @@ async function loadCatalogs() {
   fillSelect('inc-shift',   shifts,    s => s.name);
 }
 
-window.openModal = function() {
+/* Crear o editar. Al editar se separan de las notas la descripción y la ubicación. */
+let _canManage = false;
+let _editingIncId = null;
+window.openModal = function(id = null) {
+  const i = id ? _incidents.find(x => String(x.id) === String(id)) : null;
+  _editingIncId = i?.id || null;
+  $('inc-form-title').textContent = i ? 'Editar incidencia' : 'Nueva incidencia';
   const now = new Date();
-  $('inc-date').value = now.toISOString().slice(0, 10);
-  $('inc-time').value = now.toTimeString().slice(0, 5);
-  $('inc-desc').value = '';
-  $('inc-location').value = '';
-  $('inc-priority').value = 'normal';
+  const started = i?.started_at ? new Date(i.started_at) : null;
+  /* notes = «descripción · Ubicación: lugar» (cualquiera de las dos partes puede faltar). */
+  const parts = (i?.notes || '').match(/^(?:([\s\S]*?) · )?Ubicación: ([\s\S]*)$/);
+  const desc = parts ? parts[1] || '' : i?.notes || '';
+  const location = parts ? parts[2] : '';
+  $('inc-date').value = i?.scheduled_date || now.toISOString().slice(0, 10);
+  $('inc-time').value = (started || (i ? null : now))?.toTimeString().slice(0, 5) || '';
+  $('inc-desc').value = i ? (desc || '') : '';
+  $('inc-location').value = i ? (location || '') : '';
+  $('inc-priority').value = i?.priority || 'normal';
   fillSelect('inc-vehicle', _vehicles, v => `${v.economic_number} — ${v.plates || 's/placa'}`);
+  if (i) {
+    $('inc-vehicle').value = i.vehicle_id || '';
+    $('inc-route').value = i.route_id || '';
+    $('inc-driver').value = i.driver_id || '';
+    $('inc-shift').value = i.shift_id || '';
+    if (i.incomplete_reason) $('inc-type').value = i.incomplete_reason;
+  }
   $('modal-overlay').classList.add('open');
+};
+/* Cancelar conserva el registro (estado «cancelada»); no se borra el historial. */
+window.cancelInc = async function(id, btn) {
+  if (!confirm('¿Cancelar esta incidencia? Queda en el historial como «Cancelada».')) return;
+  btn.disabled = true;
+  try {
+    await cancelIncident(id);
+    showToast('Incidencia cancelada', 'success');
+    await loadData();
+  } catch (err) {
+    console.error('[cancelIncident]', err);
+    showToast(err.message || 'No se pudo cancelar la incidencia', 'error');
+    btn.disabled = false;
+  }
 };
 window.closeModal = function() { $('modal-overlay').classList.remove('open'); };
 window.handleOverlayClick = function(e) { if (e.target === $('modal-overlay')) window.closeModal(); };
@@ -726,12 +760,13 @@ window.submitIncident = async function(btn) {
 
   btn.disabled = true;
   try {
-    await insertIncident({
+    const save = _editingIncId ? form => updateIncident(_editingIncId, form) : form => insertIncident(form);
+    await save({
       vehicle_id:        vehicleId,
       route_id:          routeId,
       driver_id:         driverId,
       shift_id:          shiftId,
-      status:            'incomplete',
+      ...(_editingIncId ? {} : { status: 'incomplete' }),
       priority:          $('inc-priority').value,
       scheduled_date:    date || new Date().toISOString().slice(0, 10),
       started_at:        date && time ? new Date(`${date}T${time}`).toISOString() : null,
@@ -739,11 +774,12 @@ window.submitIncident = async function(btn) {
       notes,
     });
     window.closeModal();
-    showToast('Incidencia registrada', 'success');;
+    showToast(_editingIncId ? 'Incidencia actualizada' : 'Incidencia registrada', 'success');
+    _editingIncId = null;
     await loadData();
   } catch (err) {
     console.error('[insertIncident]', err);
-    showToast('' + (err.message || 'No se pudo registrar la incidencia', 'error'));;
+    showToast(err.message || 'No se pudo guardar la incidencia', 'error');
   } finally {
     btn.disabled = false;
   }
@@ -816,7 +852,12 @@ async function main() {
   if (!session) { window.location.href = 'acceso.html'; return; }
 
   initShared('Incidencias');
-  getCurrentUserProfile().then(p => window.renderProfile?.(p));
+  getCurrentUserProfile().then(p => {
+    window.renderProfile?.(p);
+    _canManage = !!p?.canManage;
+    $('inc-new').hidden = !_canManage;
+    applySearch();
+  });
 
   await loadData();
   loadCatalogs();

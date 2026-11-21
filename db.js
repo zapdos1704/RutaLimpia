@@ -1,6 +1,6 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/+esm';
-import { deriveDeviceIncidents, timeAgo } from './events.js?v=9401b989';
-import { localDate, mergeRows, periodRange } from './service-stats.js?v=9401b989';
+import { deriveDeviceIncidents, timeAgo } from './events.js?v=af8e90d1';
+import { localDate, mergeRows, periodRange } from './service-stats.js?v=af8e90d1';
 
 const SUPABASE_URL     = 'https://psbxfrwcubgwmycztiqu.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBzYnhmcndjdWJnd215Y3p0aXF1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc2OTkyNzEsImV4cCI6MjA5MzI3NTI3MX0.EYCGIACWSP9ByEeiAHSnIN_Z6k7IxDkf0shIiJVZF2g';
@@ -780,6 +780,18 @@ export async function insertCampaign(form) {
   return data;
 }
 
+/* ── Editar o eliminar una campaña (la base solo lo permite al administrador municipal) ── */
+export async function updateCampaign(id, form) {
+  const { data, error } = await withTimeout(sb.from('campaigns').update(form).eq('id', id).select('id'));
+  if (error) throw error;
+  if (!data?.length) throw new Error('No se pudo guardar: la campaña ya no existe o no tienes permiso.');
+}
+export async function deleteCampaign(id) {
+  const { data, error } = await withTimeout(sb.from('campaigns').delete().eq('id', id).select('id'));
+  if (error) throw error;
+  if (!data?.length) throw new Error('No se pudo eliminar: la campaña ya no existe o no tienes permiso.');
+}
+
 /* ── Registrar una incidencia (fila en collections con status incompleto) ── */
 export async function insertIncident(form) {
   const { data, error } = await withTimeout(sb.from('collections').insert([form]).select());
@@ -787,10 +799,106 @@ export async function insertIncident(form) {
   return data;
 }
 
+/* ── Editar o cancelar una incidencia (se conserva: cancelar no borra el historial) ── */
+export async function updateIncident(id, form) {
+  const { data, error } = await withTimeout(sb.from('collections').update(form).eq('id', id).select('id'));
+  if (error) throw error;
+  if (!data?.length) throw new Error('No se pudo guardar: la incidencia ya no existe o no tienes permiso.');
+}
+export const cancelIncident = id => updateIncident(id, { status: 'cancelled' });
+
 /* ── Actualizar estado de una coleccion (incidencia resuelta) ── */
 export async function resolveCollection(id) {
   const { error } = await withTimeout(sb.from('collections').update({ status: 'completed' }).eq('id', id));
   if (error) throw error;
+}
+
+/* ══ Municipio (migración 20261122000000_municipios.sql) ══════════════
+   Si la base todavía no tiene municipios, todo se comporta como antes. */
+const MISSING = /does not exist|could not find|schema cache|PGRST20\d|42883|42P01|42703/i;
+const missingObject = err => MISSING.test(`${err?.code || ''} ${err?.message || ''}`);
+
+/** Ciudad del usuario y si es administrador municipal; null si la base aún no tiene municipios. */
+export async function getMunicipalContext() {
+  try {
+    const { data, error } = await withTimeout(sb.rpc('municipal_fleet_scope'));
+    if (error) { if (!missingObject(error)) console.warn('[municipio]', error); return null; }
+    if (!data?.city) return { city: null, cityName: null, admin: false };
+    const { data: city } = await withTimeout(sb.from('municipalities').select('name').eq('id', data.city).maybeSingle());
+    return { city: data.city, cityName: city?.name || data.city, admin: data.admin === true };
+  } catch (err) { console.warn('[municipio]', err); return null; }
+}
+
+/** Datos de una ruta (nombre, descripción, camión, servicio y zona). Solo el administrador municipal. */
+export async function updateRouteInfo(id, fields, expectedUpdatedAt) {
+  let q = sb.from('routes').update(fields).eq('id', id);
+  if (expectedUpdatedAt) q = q.eq('updated_at', expectedUpdatedAt);
+  const { data, error } = await withTimeout(q.select('id'));
+  if (error) throw error;
+  if (!data?.length) throw new Error('La ruta cambió mientras la editabas o no tienes permiso. Vuelve a abrirla.');
+}
+/** «Eliminar»: si la ruta tiene historial se archiva; si no, se borra. Devuelve 'archivada' o 'eliminada'. */
+export async function deleteMunicipalRoute(id) {
+  const { data, error } = await withTimeout(sb.rpc('delete_municipal_route', { p_id: id }));
+  if (error) throw error;
+  return data;
+}
+export const restoreRoute = id => updateRouteInfo(id, { is_active: true });
+
+/** Rutas del municipio con su clasificación (activas y archivadas). */
+export async function getMunicipalRoutes() {
+  const { data, error } = await withTimeout(sb.from('municipal_route_plans').select('*').order('name'));
+  if (error) throw error;
+  return data || [];
+}
+/** Aviso por ruta: ¿el dispositivo del camión corresponde a la zona? */
+export async function getRouteDeviceChecks() {
+  const { data, error } = await withTimeout(sb.from('municipal_route_device_check').select('*'));
+  if (error) throw error;
+  return data || [];
+}
+
+/* Catálogo de modelos de dispositivo y dispositivos por camión */
+export async function getDeviceModels() {
+  const { data, error } = await withTimeout(sb.from('municipal_device_models').select('*').order('name'));
+  if (error) throw error;
+  return data || [];
+}
+export async function saveDeviceModel(model) {
+  const row = { name: model.name.trim(), connectivity: model.connectivity, suited_area: model.suited_area, notes: model.notes?.trim() || null };
+  const q = model.id ? sb.from('municipal_device_models').update(row).eq('id', model.id) : sb.from('municipal_device_models').insert([row]);
+  const { data, error } = await withTimeout(q.select('id'));
+  if (error) throw error;
+  if (!data?.length) throw new Error('No se pudo guardar el modelo.');
+}
+export async function deleteDeviceModel(id) {
+  const { error } = await withTimeout(sb.from('municipal_device_models').delete().eq('id', id));
+  if (error) throw error;
+}
+export async function getDevices() {
+  const { data, error } = await withTimeout(sb.from('municipal_device_monitor').select('*').order('device_key'));
+  if (error) throw error;
+  return data || [];
+}
+export async function saveDevice(device, isNew) {
+  const row = { model_id: device.model_id, vehicle_id: device.vehicle_id || null, notes: device.notes?.trim() || null, active: device.active !== false };
+  const q = isNew
+    ? sb.from('municipal_devices').insert([{ device_key: device.device_key.trim(), ...row }])
+    : sb.from('municipal_devices').update(row).eq('device_key', device.device_key);
+  const { data, error } = await withTimeout(q.select('device_key'));
+  if (error) throw error;
+  if (!data?.length) throw new Error('No se pudo guardar el dispositivo.');
+}
+export async function deleteDevice(deviceKey) {
+  const { error } = await withTimeout(sb.from('municipal_devices').delete().eq('device_key', deviceKey));
+  if (error) throw error;
+}
+
+/** Datos generales de un camión (placas, tipo, capacidad, año, marca, modelo, notas). */
+export async function updateVehicle(id, fields) {
+  const { data, error } = await withTimeout(sb.from('vehicles').update(fields).eq('id', id).select('id'));
+  if (error) throw error;
+  if (!data?.length) throw new Error('No se pudo guardar: el camión ya no existe o no tienes permiso.');
 }
 
 /* ── Reportes / quejas ciudadanas ── */
@@ -916,14 +1024,21 @@ export async function getCurrentUserProfile() {
       sb.from('users').select('*').eq('id', session.user.id).maybeSingle()
     );
     if (error) throw error;
+    const role = data?.role || 'admin';
+    const city = await getMunicipalContext();
     return {
       email: session.user.email,
       name:  data?.name || session.user.user_metadata?.name || session.user.email,
-      role:  data?.role || 'admin',
+      role,
+      /* Con municipios: administra solo el admin municipal de su ciudad. Sin ellos: el rol «admin». */
+      city: city?.city || null,
+      cityName: city?.cityName || null,
+      canManage: city ? city.admin : role === 'admin',
     };
   } catch (err) {
     console.error('[profile]', err);
-    return { email: session.user.email, name: session.user.user_metadata?.name || session.user.email, role: 'admin' };
+    /* Como antes: si no se pudo leer el perfil se muestran los botones; la base vuelve a comprobar al guardar. */
+    return { email: session.user.email, name: session.user.user_metadata?.name || session.user.email, role: 'admin', city: null, cityName: null, canManage: true };
   }
 }
 

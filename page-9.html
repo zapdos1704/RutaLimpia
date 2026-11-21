@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>RutaLimpia — Camiones</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap"/>
-<link rel="stylesheet" href="shared.css?v=9401b989"/>
+<link rel="stylesheet" href="shared.css?v=af8e90d1"/>
 <style>
 .main { flex: 1; overflow-y: auto; overflow-x: hidden; min-width: 0; }
 
@@ -328,19 +328,26 @@
   .truck-grid  { grid-template-columns: 1fr; }
   .form-row    { grid-template-columns: 1fr; }
 }
+/* Quien no administra ve las fichas sin botones de cambio (la base de datos tampoco se los permite). */
+body.rl-readonly .tc-actions, body.rl-readonly .tc-route-btn, body.rl-readonly .tc-crew-add,
+body.rl-readonly .crew-del, body.rl-readonly .tc-edit { display: none !important; }
+body.rl-readonly .tc-swatch { pointer-events: none; }
+.tc-edit { width: 40px; flex-shrink: 0; padding: 9px 0; border-radius: var(--radius-sm); background: transparent;
+  border: 1px solid var(--border-md); color: var(--text-1); font-family: inherit; font-size: 13px; cursor: pointer; transition: all var(--transition); }
+.tc-edit:hover { background: rgba(255,255,255,.08); }
 </style>
-<link rel="stylesheet" href="mobile.css?v=9401b989"/>
+<link rel="stylesheet" href="mobile.css?v=af8e90d1"/>
 <!-- rl-hints:start -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin/>
 <link rel="preconnect" href="https://psbxfrwcubgwmycztiqu.supabase.co" crossorigin/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link rel="modulepreload" href="icons.js?v=9401b989"/>
-<link rel="modulepreload" href="db.js?v=9401b989"/>
-<link rel="modulepreload" href="events.js?v=9401b989"/>
-<link rel="modulepreload" href="service-stats.js?v=9401b989"/>
-<link rel="modulepreload" href="vehicle-load.js?v=9401b989"/>
-<link rel="modulepreload" href="vehicle-colors.js?v=9401b989"/>
+<link rel="modulepreload" href="icons.js?v=af8e90d1"/>
+<link rel="modulepreload" href="db.js?v=af8e90d1"/>
+<link rel="modulepreload" href="events.js?v=af8e90d1"/>
+<link rel="modulepreload" href="service-stats.js?v=af8e90d1"/>
+<link rel="modulepreload" href="vehicle-load.js?v=af8e90d1"/>
+<link rel="modulepreload" href="vehicle-colors.js?v=af8e90d1"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/+esm"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/functions-js@2.116.0/+esm"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/realtime-js@2.116.0/+esm"/>
@@ -366,7 +373,7 @@
             <div class="page-title">Camiones</div>
             <div class="page-sub">Flota, cuadrillas y rutas asignadas</div>
           </div>
-          <button class="btn-new" onclick="openTruckModal()">
+          <button class="btn-new" id="truck-new" onclick="openTruckModal()">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="white"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
             Nuevo camión
           </button>
@@ -404,7 +411,7 @@
 <div class="modal-overlay" id="truck-modal" onclick="if(event.target===this) closeTruckModal()">
   <div class="modal">
     <div class="modal-header">
-      <span class="modal-title"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9 1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg> Nuevo camión</span>
+      <span class="modal-title"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9 1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg> <span id="truck-form-title">Nuevo camión</span></span>
       <button class="modal-close" onclick="closeTruckModal()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
     </div>
     <div class="modal-body">
@@ -606,19 +613,19 @@
 
 <script type="module" id="rl-icons-bridge">
   /* Publica window.rlIcon antes de que shared.js pinte nada. */
-  import './icons.js?v=9401b989';
+  import './icons.js?v=af8e90d1';
 </script>
-<script src="shared.js?v=9401b989"></script>
+<script src="shared.js?v=af8e90d1"></script>
 <script type="module">
 import {
   getVehicles, getVehicleCrew, getAllUsers, getRoutesByVehicle, getRoutes,
-  insertVehicle, assignCrewMember, removeCrewMember, assignRouteToVehicle, updateVehicleStatus,
+  insertVehicle, updateVehicle, assignCrewMember, removeCrewMember, assignRouteToVehicle, updateVehicleStatus,
   getVehicleUsage, deleteVehicle, updateVehicleColor, updateVehicleStopsPerLoad, MissingColumnError,
   getSession, getCurrentUserProfile, getNotifications, signOut,
-} from './db.js?v=9401b989';
-import { icon } from './icons.js?v=9401b989';
-import { describeStopsPerLoad, parseStopsPerLoad } from './vehicle-load.js?v=9401b989';
-import { COLOR_PALETTE, chosenColorFor, mapColorFor, setLocalColor, isValidHex } from './vehicle-colors.js?v=9401b989';
+} from './db.js?v=af8e90d1';
+import { icon } from './icons.js?v=af8e90d1';
+import { describeStopsPerLoad, parseStopsPerLoad } from './vehicle-load.js?v=af8e90d1';
+import { COLOR_PALETTE, chosenColorFor, mapColorFor, setLocalColor, isValidHex } from './vehicle-colors.js?v=af8e90d1';
 
 window.doLogout = async function() { await signOut(); window.location.href = 'acceso.html'; };
 
@@ -796,6 +803,8 @@ function renderTrucks() {
                 onclick="cycleStatus('${v.id}', '${broken ? 'active' : 'maintenance'}')">
           ${broken ? `${icon('check_circle', { cls: 'ic-green' })} Marcar como reparado` : `${icon('build')} Reportar avería`}
         </button>
+        <button class="tc-edit" title="Editar datos del camión" aria-label="Editar ${escapeHtml(v.economic_number)}"
+                onclick="openTruckModal('${v.id}')">${icon('edit')}</button>
         <button class="tc-delete" title="Eliminar camión" aria-label="Eliminar ${escapeHtml(v.economic_number)}"
                 onclick="openDeleteModal('${v.id}')">${icon('delete')}</button>
       </div>
@@ -804,10 +813,20 @@ function renderTrucks() {
 }
 
 /* ── Modal: nuevo camión ── */
-window.openTruckModal = function() {
-  ['v-economic','v-plates','v-capacity','v-year','v-brand','v-model','v-notes'].forEach(id => { $(id).value = ''; });
-  $('v-type').value = 'compactor';
-  $('v-status').value = 'active';
+let _editingTruckId = null;
+window.openTruckModal = function(id = null) {
+  const v = id ? _vehicles.find(x => x.id === id) : null;
+  _editingTruckId = v?.id || null;
+  $('truck-form-title').textContent = v ? `Editar ${v.economic_number}` : 'Nuevo camión';
+  $('v-economic').value = v?.economic_number || '';
+  $('v-plates').value   = v?.plates || '';
+  $('v-capacity').value = v?.capacity_tons ?? '';
+  $('v-year').value     = v?.year ?? '';
+  $('v-brand').value    = v?.brand || '';
+  $('v-model').value    = v?.model || '';
+  $('v-notes').value    = v?.notes || '';
+  $('v-type').value = v?.type || 'compactor';
+  $('v-status').value = v?.status || 'active';
   $('truck-modal').classList.add('open');
   $('v-economic').focus();
 };
@@ -826,7 +845,8 @@ window.submitTruck = async function(btn) {
   const original = btn.textContent;
   btn.textContent = 'Guardando…';
   try {
-    await insertVehicle({
+    const save = _editingTruckId ? form => updateVehicle(_editingTruckId, form) : insertVehicle;
+    await save({
       economic_number: economic,
       plates,
       type:          $('v-type').value,
@@ -838,14 +858,15 @@ window.submitTruck = async function(btn) {
       notes:         $('v-notes').value.trim() || null,
     });
     window.closeTruckModal();
-    showToast('Camión registrado', 'success');;
+    showToast(_editingTruckId ? 'Camión actualizado' : 'Camión registrado', 'success');
+    _editingTruckId = null;
     await loadData();
   } catch (err) {
     console.error('[insertVehicle]', err);
     const msg = /duplicate|unique/i.test(err.message || '')
       ? 'Ya existe un camión con ese número económico o placas'
       : (err.message || 'No se pudo guardar');
-    showToast('' + msg);
+    showToast(msg, 'error');
   } finally {
     btn.disabled = false;
     btn.textContent = original;
@@ -1230,7 +1251,11 @@ async function main() {
   if (!session) { window.location.href = 'acceso.html'; return; }
 
   initShared('Camiones');
-  getCurrentUserProfile().then(p => window.renderProfile?.(p));
+  getCurrentUserProfile().then(p => {
+    window.renderProfile?.(p);
+    document.body.classList.toggle('rl-readonly', !p?.canManage);
+    $('truck-new').hidden = !p?.canManage;
+  });
 
   await loadData();
   refreshNotifications();

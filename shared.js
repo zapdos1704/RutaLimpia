@@ -187,7 +187,9 @@ function renderProfile(user) {
   const roleEl  = document.querySelector('#panel-profile .profile-role');
   const emailEl = document.querySelector('#panel-profile .profile-email');
   if (nameEl)  nameEl.textContent  = user.name || 'Usuario';
-  if (roleEl)  roleEl.textContent  = (user.role ? user.role.charAt(0).toUpperCase() + user.role.slice(1) : 'Usuario') + ' · RutaLimpia';
+  const ROLE_ES = { driver: 'Chofer', collector: 'Recolector', citizen: 'Ciudadano' };
+  const role = user.role ? ROLE_ES[user.role] || user.role.charAt(0).toUpperCase() + user.role.slice(1) : 'Usuario';
+  if (roleEl)  roleEl.textContent  = role + ' · ' + (user.cityName || 'RutaLimpia');
   if (emailEl) emailEl.textContent = user.email || '';
 }
 window.renderProfile = renderProfile;

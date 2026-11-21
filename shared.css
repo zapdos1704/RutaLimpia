@@ -34,6 +34,8 @@
 }
 
 *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+/* `hidden` siempre oculta, aunque la clase del elemento le dé otro display (botones de solo administrador). */
+[hidden] { display: none !important; }
 
 /* ══════════════════════════════════════
    ICONOGRAFÍA
