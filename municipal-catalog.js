@@ -9,18 +9,28 @@
      solo el administrador municipal crea, edita y elimina. La base de datos aplica las reglas:
      esta pantalla solo oculta los botones que no se podrían usar.
 ══════════════════════════════════════════════════════ */
-import { icon } from './icons.js?v=af8e90d1';
-import { escapeHtml } from './fleet-ui.js?v=af8e90d1';
+import { icon } from './icons.js?v=2b83d0cd';
+import { escapeHtml } from './fleet-ui.js?v=2b83d0cd';
 import {
   getMunicipalRoutes, getRouteDeviceChecks, updateRouteInfo, deleteMunicipalRoute, restoreRoute,
   getDeviceModels, saveDeviceModel, deleteDeviceModel, getDevices, saveDevice, deleteDevice,
-} from './db.js?v=af8e90d1';
+  getAiCandidates, reviewAiCandidate,
+} from './db.js?v=2b83d0cd';
 
 const SERVICE = { public: 'Público general', commercial: 'Comercial' };
 const AREA = { urban: 'Urbana', rural: 'Rural' };
 const SUITED = { urban: 'Urbana', rural: 'Rural', both: 'Urbana y rural' };
 const NET = { '2g': '2G', '3g': '3G', '4g': '4G', lte_m: 'LTE-M', nb_iot: 'NB-IoT', lora: 'LoRa', satelital: 'Satelital', otro: 'Otro' };
 const CHECK_TONE = { ok: 'ok', no_corresponde: 'warn', sin_dispositivo: 'warn', sin_clasificar: 'warn', sin_camion: 'muted' };
+const AI_RECO = {
+  mejora: ['ok', 'Recomendado: predice mejor las velocidades que el modelo activo'],
+  no_mejora: ['warn', 'No mejora al modelo activo: mejor no aprobarlo'],
+  datos_insuficientes: ['muted', 'Faltan jornadas reales para entrenar'],
+};
+const AI_STATUS = { approved: 'Aprobado: se activa en menos de 15 minutos', rejected: 'Rechazado', retired: 'Estuvo activo',
+  superseded: 'Reemplazado por uno más nuevo', informativo: 'Solo informativo' };
+const kmh = v => (typeof v === 'number' ? `${v.toFixed(1)} km/h` : '—');
+const when = v => (v ? new Date(v).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' }) : '—');
 
 const esc = v => escapeHtml(String(v ?? ''));
 const opt = (value, label, selected) => `<option value="${esc(value)}"${value === selected ? ' selected' : ''}>${esc(label)}</option>`;
@@ -94,6 +104,7 @@ export function mountMunicipalCatalog({ actions, profile, vehicles, showRoute, r
           <button class="mc-tab active" data-tab="routes" role="tab">Rutas</button>
           <button class="mc-tab" data-tab="devices" role="tab">Dispositivos</button>
           <button class="mc-tab" data-tab="models" role="tab">Modelos</button>
+          ${admin ? '<button class="mc-tab" data-tab="ai" role="tab">IA</button>' : ''}
         </div>
         <div id="mc-body"></div>
       </div>
@@ -103,6 +114,7 @@ export function mountMunicipalCatalog({ actions, profile, vehicles, showRoute, r
 
   let tab = 'routes';
   let routes = [], checks = [], models = [], devices = [];
+  let ai = null;          // { active, recent } o null si la base aún no tiene la migración de IA
   let form = null;        // { kind, row } mientras se edita
   let error = '';
   let busy = false;
@@ -113,7 +125,8 @@ export function mountMunicipalCatalog({ actions, profile, vehicles, showRoute, r
   async function load() {
     error = '';
     try {
-      [routes, checks, models, devices] = await Promise.all([getMunicipalRoutes(), getRouteDeviceChecks(), getDeviceModels(), getDevices()]);
+      [routes, checks, models, devices, ai] = await Promise.all([getMunicipalRoutes(), getRouteDeviceChecks(), getDeviceModels(),
+        getDevices(), admin ? getAiCandidates() : null]);
     } catch (err) { error = 'No se pudo cargar: ' + err.message; }
     render();
   }
@@ -249,6 +262,46 @@ export function mountMunicipalCatalog({ actions, profile, vehicles, showRoute, r
     </form>`;
   }
 
+  /* ── Pestaña IA (solo admin): candidatos que la IA entrena al cerrar cada jornada ── */
+  function aiItem(c) {
+    const [tone, text] = AI_RECO[c.recommendation] || ['muted', c.recommendation];
+    const pending = c.status === 'pending';
+    const buttons = [
+      pending ? `<button class="mc-mini" data-act="ai-approve" data-id="${esc(c.id)}">Aprobar</button>` : '',
+      pending ? `<button class="mc-mini danger" data-act="ai-reject" data-id="${esc(c.id)}">Rechazar</button>` : '',
+      c.status === 'retired' ? `<button class="mc-mini" data-act="ai-approve" data-id="${esc(c.id)}">Volver a este</button>` : '',
+    ].join('');
+    const trained = c.recommendation === 'datos_insuficientes'
+      ? `Jornadas reales disponibles: ${c.training_trips}`
+      : `Aprendió de ${c.training_trips} recorridos · probado con ${c.holdout_trips} que no vio`;
+    return `<div class="mc-item ${pending || c.status === 'approved' ? '' : 'off'}">
+      <div class="mc-main">
+        <div class="mc-name">${icon('auto_awesome')} Jornada del ${esc(when(c.shift_ended_at || c.created_at))}</div>
+        <div class="mc-sub">${esc(trained)}</div>
+        ${c.candidate_mae_kmh != null ? `<div class="mc-sub">Error de velocidad: activo ${esc(kmh(c.active_mae_kmh))} → este ${esc(kmh(c.candidate_mae_kmh))}</div>` : ''}
+        ${pending ? `<div class="mc-badge ${tone}">${icon(tone === 'ok' ? 'check_circle' : 'warning')} ${esc(text)}</div>`
+          : `<div class="mc-sub">${esc(AI_STATUS[c.status] || c.status)}${c.review_note ? ` · «${esc(c.review_note)}»` : ''}</div>`}
+      </div>
+      ${buttons ? `<div class="mc-btns">${buttons}</div>` : ''}
+    </div>`;
+  }
+  function aiTab() {
+    if (!ai) return '<div class="mc-empty">La revisión de modelos de IA todavía no está activada en la base de datos.</div>';
+    const act = ai.active;
+    const activeCard = act
+      ? `<div class="mc-item"><div class="mc-main"><div class="mc-name">${icon('check_circle')} Modelo activo</div>
+          <div class="mc-sub">Activo desde ${esc(when(act.activated_at))} · error de velocidad ${esc(kmh(act.candidate_mae_kmh))}</div></div></div>`
+      : '<div class="mc-item"><div class="mc-main"><div class="mc-name">Modelo base</div><div class="mc-sub">Todavía no hay un modelo aprobado para este municipio; la IA usa sus valores de fábrica.</div></div></div>';
+    const open = ai.recent.filter(c => c.status === 'pending' || c.status === 'approved');
+    const history = ai.recent.filter(c => !['pending', 'approved', 'active'].includes(c.status)).slice(0, 8);
+    return `<p class="mc-note">Al cerrar cada jornada la IA entrena un modelo nuevo con los recorridos reales y lo compara
+        con el activo usando jornadas que no vio. <b>Nada se activa sin tu aprobación</b>; si algo sale mal puedes volver al anterior.</p>
+      ${activeCard}
+      <div class="mc-group">Por revisar (${open.length})</div>
+      <div class="mc-list">${open.map(aiItem).join('') || '<div class="mc-empty">No hay modelos nuevos por revisar.</div>'}</div>
+      ${history.length ? `<div class="mc-group">Historial</div><div class="mc-list">${history.map(aiItem).join('')}</div>` : ''}`;
+  }
+
   const formButtons = (onlyBack = false) => `<div class="modal-footer" style="padding:0;border:0">
       <button type="button" class="btn-cancel" data-act="back">${onlyBack ? 'Volver' : 'Cancelar'}</button>
       ${onlyBack ? '' : '<button type="submit" class="btn-new">Guardar</button>'}</div>`;
@@ -261,7 +314,7 @@ export function mountMunicipalCatalog({ actions, profile, vehicles, showRoute, r
       body.querySelector('input:not([readonly]), select')?.focus();
       return;
     }
-    body.innerHTML = tab === 'routes' ? routesTab() : tab === 'devices' ? devicesTab() : modelsTab();
+    body.innerHTML = tab === 'routes' ? routesTab() : tab === 'devices' ? devicesTab() : tab === 'ai' ? aiTab() : modelsTab();
   }
 
   async function run(work, okMsg) {
@@ -325,6 +378,22 @@ export function mountMunicipalCatalog({ actions, profile, vehicles, showRoute, r
       case 'delete-model':
         if (confirm(`¿Eliminar el modelo «${modelName(id)}»?`)) run(() => deleteDeviceModel(id), 'Modelo eliminado');
         break;
+      case 'ai-approve': {
+        const c = ai?.recent.find(x => x.id === id);
+        if (!c) break;
+        const ask = c.status === 'retired'
+          ? '¿Volver a este modelo? Reemplaza al activo en menos de 15 minutos.'
+          : c.recommendation === 'no_mejora'
+            ? 'Este modelo NO mejora al activo. ¿Aprobarlo de todos modos?'
+            : '¿Aprobar este modelo? La IA lo empieza a usar en menos de 15 minutos.';
+        if (confirm(ask)) run(async () => { await reviewAiCandidate(id, true); }, 'Modelo aprobado: se activa en menos de 15 minutos');
+        break;
+      }
+      case 'ai-reject': {
+        const note = prompt('¿Por qué lo rechazas? (opcional)');
+        if (note !== null) run(async () => { await reviewAiCandidate(id, false, note.trim().slice(0, 500)); }, 'Modelo rechazado');
+        break;
+      }
     }
   });
 

@@ -8,7 +8,7 @@
    respaldo cuando no hay sesión.
 ══════════════════════════════════════════════════════ */
 
-import { sb } from './db.js?v=af8e90d1';
+import { sb } from './db.js?v=2b83d0cd';
 
 const LS_AI_KEY = 'rl_ai_routing_key';
 /* El servidor público de demostración no acepta credenciales ajenas. */

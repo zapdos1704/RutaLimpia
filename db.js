@@ -1,6 +1,6 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/+esm';
-import { deriveDeviceIncidents, timeAgo } from './events.js?v=af8e90d1';
-import { localDate, mergeRows, periodRange } from './service-stats.js?v=af8e90d1';
+import { deriveDeviceIncidents, timeAgo } from './events.js?v=2b83d0cd';
+import { localDate, mergeRows, periodRange } from './service-stats.js?v=2b83d0cd';
 
 const SUPABASE_URL     = 'https://psbxfrwcubgwmycztiqu.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBzYnhmcndjdWJnd215Y3p0aXF1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc2OTkyNzEsImV4cCI6MjA5MzI3NTI3MX0.EYCGIACWSP9ByEeiAHSnIN_Z6k7IxDkf0shIiJVZF2g';
@@ -892,6 +892,26 @@ export async function saveDevice(device, isNew) {
 export async function deleteDevice(deviceKey) {
   const { error } = await withTimeout(sb.from('municipal_devices').delete().eq('device_key', deviceKey));
   if (error) throw error;
+}
+
+/* ══ IA: modelos candidatos por jornada (migración 20261123000000_ia_modelos.sql) ══
+   Solo el administrador municipal los ve; null si la base todavía no tiene la migración. */
+const AI_COLUMNS = 'id, status, recommendation, training_trips, holdout_trips, active_mae_kmh, candidate_mae_kmh, '
+  + 'shift_ended_at, created_at, reviewed_at, review_note, activated_at';
+export async function getAiCandidates() {
+  const [recent, active] = await Promise.all([
+    withTimeout(sb.from('ai_model_candidates').select(AI_COLUMNS).order('created_at', { ascending: false }).limit(30)),
+    withTimeout(sb.from('ai_model_candidates').select(AI_COLUMNS).eq('status', 'active').maybeSingle()),
+  ]);
+  const error = recent.error || active.error;
+  if (error) { if (missingObject(error)) return null; throw error; }
+  return { active: active.data || null, recent: recent.data || [] };
+}
+/** Aprobar (o volver a un modelo retirado) o rechazar. La base comprueba que seas admin de esa ciudad. */
+export async function reviewAiCandidate(id, approve, note) {
+  const { data, error } = await withTimeout(sb.rpc('review_ai_candidate', { p_id: id, p_approve: approve, p_note: note || null }));
+  if (error) throw error;
+  return data;
 }
 
 /** Datos generales de un camión (placas, tipo, capacidad, año, marca, modelo, notas). */
