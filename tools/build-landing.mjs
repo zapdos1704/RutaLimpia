@@ -1,3 +1,4 @@
+import { buildDemo } from './build-demo.mjs';
 import { copyFile, cp, mkdir, readdir, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 const root = new URL('../', import.meta.url);
@@ -19,3 +20,8 @@ for (const entry of await readdir(root, { withFileTypes: true })) {
 await cp(new URL('.landing-build/landing-assets/', root), new URL('landing-assets/', site), { recursive: true });
 await cp(new URL('Proyect/', root), new URL('Proyect/', site), { recursive: true });
 console.log(`Landing lista: ${fileURLToPath(new URL('index.html', root))}`);
+
+await mkdir(new URL('tools/', site), { recursive: true });
+await copyFile(new URL('tools/demo.html', root), new URL('tools/demo.html', site));
+await buildDemo(site);
+await buildDemo(root);

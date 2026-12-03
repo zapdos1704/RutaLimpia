@@ -1,3 +1,4 @@
+import { simulateFleet } from './fleet-schedule.js?v=71e7af26';
 /* ══════════════════════════════════════════════════════
    municipal-catalog.js — «Rutas y dispositivos» del municipio
    (migración 20261122000000_municipios.sql).
@@ -9,14 +10,8 @@
      solo el administrador municipal crea, edita y elimina. La base de datos aplica las reglas:
      esta pantalla solo oculta los botones que no se podrían usar.
 ══════════════════════════════════════════════════════ */
-import { icon } from './icons.js?v=2b83d0cd';
-import { escapeHtml } from './fleet-ui.js?v=2b83d0cd';
-import {
-  getMunicipalRoutes, getRouteDeviceChecks, updateRouteInfo, deleteMunicipalRoute, restoreRoute,
-  getDeviceModels, saveDeviceModel, deleteDeviceModel, getDevices, saveDevice, deleteDevice,
-  getAiCandidates, reviewAiCandidate,
-} from './db.js?v=2b83d0cd';
-
+import { icon } from './icons.js?v=71e7af26';
+import { escapeHtml } from './html-text.js?v=71e7af26';
 const SERVICE = { public: 'Público general', commercial: 'Comercial' };
 const AREA = { urban: 'Urbana', rural: 'Rural' };
 const SUITED = { urban: 'Urbana', rural: 'Rural', both: 'Urbana y rural' };
@@ -74,7 +69,12 @@ const CSS = `
   .mc-tab { min-height: 40px; font-size: 12px; }
 }`;
 
-export function mountMunicipalCatalog({ actions, profile, vehicles, showRoute, reload }) {
+export function mountMunicipalCatalog({ actions, profile, vehicles, showRoute, editZone, newRoute, redesignRoute, reload, data, preview = false }) {
+  const {
+    getMunicipalRoutes, getRouteDeviceChecks, updateRouteInfo, deleteMunicipalRoute, restoreRoute,
+    getDeviceModels, saveDeviceModel, deleteDeviceModel, getDevices, saveDevice, deleteDevice,
+    getAiCandidates, reviewAiCandidate,
+  } = data;
   if (!document.getElementById('mc-css')) {
     const style = document.createElement('style');
     style.id = 'mc-css';
@@ -102,6 +102,7 @@ export function mountMunicipalCatalog({ actions, profile, vehicles, showRoute, r
       <div class="modal-body">
         <div class="mc-tabs" role="tablist">
           <button class="mc-tab active" data-tab="routes" role="tab">Rutas</button>
+          <button class="mc-tab" data-tab="schedule" role="tab">Plan de turnos</button>
           <button class="mc-tab" data-tab="devices" role="tab">Dispositivos</button>
           <button class="mc-tab" data-tab="models" role="tab">Modelos</button>
           ${admin ? '<button class="mc-tab" data-tab="ai" role="tab">IA</button>' : ''}
@@ -109,6 +110,9 @@ export function mountMunicipalCatalog({ actions, profile, vehicles, showRoute, r
         <div id="mc-body"></div>
       </div>
     </div>`;
+  if (preview) {
+    overlay.querySelectorAll('[data-tab="devices"],[data-tab="models"],[data-tab="ai"]').forEach(el => el.remove());
+  }
   document.body.appendChild(overlay);
   const body = overlay.querySelector('#mc-body');
 
@@ -135,11 +139,13 @@ export function mountMunicipalCatalog({ actions, profile, vehicles, showRoute, r
   function routeItem(r) {
     const check = checks.find(c => c.route_id === r.id);
     const tone = check ? CHECK_TONE[check.estado] || 'muted' : null;
-    const sub = [SERVICE[r.service_kind] || 'Servicio sin clasificar', AREA[r.area_kind] || 'Zona sin clasificar', truckName(r.vehicle_id)]
+    const sub = [SERVICE[r.service_kind] || 'Servicio sin clasificar', AREA[r.area_kind] || 'Zona sin clasificar', truckName(r.vehicle_id), r.zone_estimated ? 'Geocerca estimada' : r.zone_geojson ? 'Geocerca dibujada' : 'Sin geocerca']
       .map(esc).join(' · ');
     const buttons = [
-      r.is_active && r.route_geojson ? `<button class="mc-mini" data-act="view" data-id="${esc(r.id)}">Ver</button>` : '',
+      showRoute && r.is_active && r.route_geojson ? `<button class="mc-mini" data-act="view" data-id="${esc(r.id)}">Ver</button>` : '',
       admin && r.is_active ? `<button class="mc-mini" data-act="edit-route" data-id="${esc(r.id)}">Editar</button>` : '',
+      admin && !preview && r.is_active ? `<button class="mc-mini" data-act="redesign" data-id="${esc(r.id)}">Rediseñar trazo</button>` : '',
+      admin && !preview && r.is_active ? `<button class="mc-mini" data-act="zone" data-id="${esc(r.id)}">Geocerca</button>` : '',
       admin && r.is_active ? `<button class="mc-mini danger" data-act="delete-route" data-id="${esc(r.id)}">Eliminar</button>` : '',
       admin && !r.is_active ? `<button class="mc-mini" data-act="restore-route" data-id="${esc(r.id)}">Restaurar</button>` : '',
     ].join('');
@@ -162,11 +168,54 @@ export function mountMunicipalCatalog({ actions, profile, vehicles, showRoute, r
       }).join('');
     const archived = routes.filter(r => !r.is_active);
     const intro = admin
-      ? 'Para crear una ruta usa «Nueva ruta» en el mapa. Al eliminar, si la ruta ya tiene historial se archiva para no perderlo.'
+      ? 'Las rutas con historial se archivan al eliminarlas.'
       : 'Solo ves las rutas del camión que tienes asignado. Los cambios los hace el administrador municipal.';
-    return `<p class="mc-note">${intro}</p>
+    return `${admin ? '<button class="mc-mini" data-act="create-route">Nueva ruta</button>' : ''}<p class="mc-note">${intro}</p>
       ${groups || '<div class="mc-empty">No hay rutas activas que puedas ver.</div>'}
       ${admin && archived.length ? `<div class="mc-group">Archivadas (${archived.length})</div><div class="mc-list">${archived.map(routeItem).join('')}</div>` : ''}`;
+  }
+
+  const num = (name, label, attrs) => `<label class="form-field">${label}<input class="form-input" type="number" name="${name}" ${attrs}></label>`;
+  function scheduleForm() {
+    const fleet = vehicles().filter(v => v.status === 'active');
+    const date = new Date();
+    date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
+    return `<form class="mc-list" data-form="schedule">
+      <label>Primer día <input type="date" name="start" required value="${date.toISOString().slice(0,10)}"></label>
+      ${num('days','Días de servicio','min="1" max="31" value="2"')}
+      <label>Frecuencia <select name="frequency"><option value="daily">Cada ruta todos los días</option><option value="once">Repartir las rutas entre los días</option></select></label>
+      <fieldset><legend>Turnos disponibles</legend>${[['dia','Día · 06:00'],['tarde','Tarde · 14:00'],['noche','Noche · 22:00']].map(([v,l]) => `<label><input type="checkbox" name="shift" value="${v}" ${v === 'dia' ? 'checked' : ''}> ${l} </label>`).join('')}</fieldset>
+      ${num('hours','Horas disponibles por turno','min="0.25" max="8" step="0.25" value="8"')}
+      <fieldset><legend>Camiones disponibles y rendimiento en km/L</legend>${fleet.map(t => `<div><label><input type="checkbox" name="truck" value="${esc(t.id)}" checked> ${esc(t.economic_number)}</label>
+        <input type="number" aria-label="km/L de ${esc(t.economic_number)}" name="km-${esc(t.id)}" min="0.01" step="any" placeholder="km/L"></div>`).join('') || 'Sin camiones activos.'}</fieldset>
+      <fieldset><legend>Rutas que se atenderán</legend>${routes.filter(r => r.is_active).map(r => `<label><input name="route" type="checkbox" checked value="${esc(r.id)}"> ${esc(r.name)} </label>`).join('') || 'Sin rutas activas.'}</fieldset>
+      ${num('price','Precio del combustible (MXN/L)','min="0.01" step="any"')}
+      ${num('speed','Velocidad de operación en km/h para traslados y rutas sin tiempo de IA','min="0.1" step="any"')}
+      ${num('extraKm','Km adicionales por ruta para traslados y regreso','min="0" step="any" value="0"')}
+      ${num('extraMinutes','Minutos adicionales por ruta para descarga o esperas','min="0" step="1" value="0"')}
+      <button type="button" class="mc-mini" data-act="example">Probar valores de ejemplo</button><span data-example-note></span>
+      <button type="submit" class="btn-primary">Simular distribución</button><div id="mc-schedule-result" aria-live="polite"></div></form>`;
+  }
+  function renderSchedule(f) {
+    const data = new FormData(f);
+    const value = n => data.get(n) === '' ? null : Number(data.get(n));
+    const selected = new Set(data.getAll('route'));
+    const fleet = vehicles().filter(v => v.status === 'active' && data.getAll('truck').includes(v.id));
+    const { assignments, pending } = simulateFleet({
+      routes: routes.filter(r => r.is_active && selected.has(r.id)),
+      trucks: fleet.map(v => ({ id: v.id, name: v.economic_number, kmPerL: value('km-'+v.id) })),
+      start: data.get('start'), days: value('days'), shifts: data.getAll('shift'), hours: value('hours'),
+      price: value('price'), speed: value('speed'), extraKm: value('extraKm'), extraMinutes: value('extraMinutes'),
+      daily: data.get('frequency') === 'daily',
+    });
+    const clock = m => String(Math.floor(m / 60) % 24).padStart(2,'0') + ':' + String(m % 60).padStart(2,'0') + (m >= 1440 ? ' (+1 día)' : '');
+    const total = key => assignments.reduce((sum, a) => sum + a[key], 0);
+    const litersLabel = v => v == null ? 'litros pendientes' : v.toFixed(1) + ' L';
+    const money = n => n == null ? 'costo pendiente' : n.toLocaleString('es-MX',{style:'currency',currency:'MXN'});
+    const completeTotal = key => assignments.length && assignments.every(a => a[key] != null) ? total(key) : null;
+    f.querySelector('#mc-schedule-result').innerHTML = `<p><b>Simulación con ${fleet.length} camiones</b> · ${total('km').toFixed(1)} km · ${total('minutes')} min de flota · ${litersLabel(completeTotal('liters'))} · ${money(completeTotal('cost'))} estimados</p>
+      ${assignments.map(a => `<div class="mc-item"><div><b>${esc(a.date)} · ${esc(a.truck)} · ${esc(a.route)}</b><div>${clock(a.begin)}–${clock(a.end)} · ${a.minutes} min (${a.source}) · ${a.km.toFixed(1)} km · ${litersLabel(a.liters)} · ${money(a.cost)}</div></div></div>`).join('')}
+      ${pending.map(a => `<p class="mc-error">Pendiente · ${esc(a.date)} · ${esc(a.name)} · ${a.reason}</p>`).join('')}`;
   }
 
   function routeForm(r) {
@@ -184,7 +233,7 @@ export function mountMunicipalCatalog({ actions, profile, vehicles, showRoute, r
       </div>
       <div class="form-field"><label class="form-label">Camión</label>
         <select class="form-select" name="vehicle_id">${opt('', 'Sin camión', r.vehicle_id || '')}${trucks}</select></div>
-      <p class="mc-note">Para cambiar el trazo o la zona, usa el aprendizaje o la IA desde «Nueva ruta».</p>
+      ${preview ? num('distance_km','Distancia de ejemplo (km)', `required min="0.01" step="any" value="${esc(r.distance_km)}"`) : '<p class="mc-note">Para dibujar los límites usa «Geocerca» en el catálogo.</p>'}
       ${formButtons()}
     </form>`;
   }
@@ -192,15 +241,16 @@ export function mountMunicipalCatalog({ actions, profile, vehicles, showRoute, r
   /* ── Pestaña Dispositivos ── */
   function gpsState(d) {
     if (!d.seen_at || Date.now() - Date.parse(d.seen_at) > 180_000) return 'Sin señal reciente';
+    if (d.confirmed_route) return 'Atendiendo ' + d.confirmed_route;
     const names = d.detected_routes || [];
-    return names.length === 0 ? 'Fuera de ruta' : names.length === 1 ? `En ${names[0]}` : `Coinciden: ${names.join(', ')}`;
+    return names.length === 0 ? 'Fuera de ruta' : names.length === 1 ? `Entrada por confirmar en ${names[0]}` : `Coinciden: ${names.join(', ')}`;
   }
   function devicesTab() {
     const list = devices.map(d => `<div class="mc-item ${d.active ? '' : 'off'}">
       <div class="mc-main">
         <div class="mc-name">${icon('device')} ${esc(d.device_key)}</div>
         <div class="mc-sub">${esc(d.model_name)} · ${esc(NET[d.connectivity] || d.connectivity)} · para zona ${esc((SUITED[d.suited_area] || '').toLowerCase())}</div>
-        <div class="mc-sub">Camión: ${esc(truckName(d.vehicle_id))} · GPS: ${esc(gpsState(d))}${d.active ? '' : ' · Inactivo'}</div>
+        <div class="mc-sub">Camión asignado: ${esc(truckName(d.vehicle_id))} · Reportado: ${esc(truckName(d.reported_vehicle))} · GPS: ${esc(gpsState(d))}${d.active ? '' : ' · Inactivo'}</div>
       </div>
       ${admin ? `<div class="mc-btns">
         <button class="mc-mini" data-act="edit-device" data-id="${esc(d.device_key)}">Editar</button>
@@ -314,7 +364,7 @@ export function mountMunicipalCatalog({ actions, profile, vehicles, showRoute, r
       body.querySelector('input:not([readonly]), select')?.focus();
       return;
     }
-    body.innerHTML = tab === 'routes' ? routesTab() : tab === 'devices' ? devicesTab() : tab === 'ai' ? aiTab() : modelsTab();
+    body.innerHTML = tab === 'schedule' ? scheduleForm() : tab === 'routes' ? routesTab() : tab === 'devices' ? devicesTab() : tab === 'ai' ? aiTab() : modelsTab();
   }
 
   async function run(work, okMsg) {
@@ -334,13 +384,19 @@ export function mountMunicipalCatalog({ actions, profile, vehicles, showRoute, r
   body.addEventListener('submit', e => {
     e.preventDefault();
     const f = e.target;
+    if (f.dataset.form === 'schedule') {
+      try { renderSchedule(f); } catch (err) { f.querySelector('#mc-schedule-result').textContent = err.message; }
+      return;
+    }
     const v = Object.fromEntries(new FormData(f));
     if (f.dataset.form === 'route') {
       const r = form.row;
+      if (!v.name.trim()) return toast('Escribe un nombre para la ruta.', 'error');
       run(() => updateRouteInfo(r.id, {
+        ...(preview ? { distance_km: Number(v.distance_km) } : {}),
         name: v.name.trim(), description: v.description.trim() || null,
         service_kind: v.service_kind, area_kind: v.area_kind, vehicle_id: v.vehicle_id || null,
-      }, r.updated_at), 'Ruta actualizada');
+      }, r.updated_at), r.id ? 'Ruta actualizada' : 'Ruta creada');
     } else if (f.dataset.form === 'device') {
       run(() => saveDevice({ ...v, active: f.elements.active.checked }, f.dataset.new === 'true'), 'Dispositivo guardado');
     } else if (f.dataset.form === 'model') {
@@ -360,6 +416,22 @@ export function mountMunicipalCatalog({ actions, profile, vehicles, showRoute, r
       case 'close': close(); break;
       case 'back': form = null; render(); break;
       case 'view': close(); showRoute(id); break;
+      case 'example': {
+        const f = b.form;
+        f.elements.price.value = 25;
+        f.elements.speed.value = 15;
+        f.querySelectorAll('[name^="km-"]').forEach(i => { i.value = 3; });
+        f.querySelector('[data-example-note]').textContent = 'Ejemplo ilustrativo con 25 MXN/L, 15 km/h y 3 km/L. Sustituye estos supuestos por mediciones.';
+        f.requestSubmit();
+        break;
+      }
+      case 'create-route':
+        if (!admin) break;
+        if (preview) { form = { kind: 'route', row: {} }; render(); }
+        else { close(); newRoute(); }
+        break;
+      case 'redesign': if (admin && r) { close(); redesignRoute(r); } break;
+      case 'zone': if (r && admin) { close(); editZone(r); } break;
       case 'edit-route': if (r) { form = { kind: 'route', row: r }; render(); } break;
       case 'delete-route':
         if (r && confirm(`¿Eliminar la ruta «${r.name}»?\nSi ya tiene historial se archiva para conservarlo.`)) {

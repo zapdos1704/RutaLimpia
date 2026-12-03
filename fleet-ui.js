@@ -8,8 +8,8 @@
    módulo reutilizable para que funcione desde cualquier página.
 ══════════════════════════════════════════════════════ */
 
-import { insertVehicle } from './db.js?v=2b83d0cd';
-import { icon } from './icons.js?v=2b83d0cd';
+import { insertVehicle } from './db.js?v=71e7af26';
+import { icon } from './icons.js?v=71e7af26';
 
 const MODAL_ID = 'shared-truck-modal';
 
@@ -158,8 +158,4 @@ export function mountNewTruckModal(options = {}) {
   return open;
 }
 
-/** Escapa texto que viene de la base de datos antes de interpolarlo en HTML. */
-export function escapeHtml(str) {
-  return String(str ?? '').replace(/[&<>"']/g, c =>
-    ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
-}
+export { escapeHtml } from './html-text.js?v=71e7af26';

@@ -1,11 +1,8 @@
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/+esm';
-import { deriveDeviceIncidents, timeAgo } from './events.js?v=2b83d0cd';
-import { localDate, mergeRows, periodRange } from './service-stats.js?v=2b83d0cd';
+import { sb } from './panel-client.js?v=71e7af26';
+export { sb };
+import { deriveDeviceIncidents, timeAgo } from './events.js?v=71e7af26';
+import { localDate, mergeRows, periodRange } from './service-stats.js?v=71e7af26';
 
-const SUPABASE_URL     = 'https://psbxfrwcubgwmycztiqu.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBzYnhmcndjdWJnd215Y3p0aXF1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc2OTkyNzEsImV4cCI6MjA5MzI3NTI3MX0.EYCGIACWSP9ByEeiAHSnIN_Z6k7IxDkf0shIiJVZF2g';
-
-export const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 /* Si dos partes de la página piden lo mismo a la vez (p. ej. la carga inicial y el
    refresco de avisos), comparten UNA sola petición. Sólo se comparte mientras está
@@ -818,17 +815,6 @@ export async function resolveCollection(id) {
 const MISSING = /does not exist|could not find|schema cache|PGRST20\d|42883|42P01|42703/i;
 const missingObject = err => MISSING.test(`${err?.code || ''} ${err?.message || ''}`);
 
-/** Ciudad del usuario y si es administrador municipal; null si la base aún no tiene municipios. */
-export async function getMunicipalContext() {
-  try {
-    const { data, error } = await withTimeout(sb.rpc('municipal_fleet_scope'));
-    if (error) { if (!missingObject(error)) console.warn('[municipio]', error); return null; }
-    if (!data?.city) return { city: null, cityName: null, admin: false };
-    const { data: city } = await withTimeout(sb.from('municipalities').select('name').eq('id', data.city).maybeSingle());
-    return { city: data.city, cityName: city?.name || data.city, admin: data.admin === true };
-  } catch (err) { console.warn('[municipio]', err); return null; }
-}
-
 /** Datos de una ruta (nombre, descripción, camión, servicio y zona). Solo el administrador municipal. */
 export async function updateRouteInfo(id, fields, expectedUpdatedAt) {
   let q = sb.from('routes').update(fields).eq('id', id);
@@ -1015,6 +1001,11 @@ export async function deletePickupSchedule(id) {
 export async function signIn(email, password) {
   const { data, error } = await withTimeout(sb.auth.signInWithPassword({ email, password }), 15000);
   if (error) throw error;
+  const access = await panelContext(data.session);
+  if (!access) {
+    await sb.auth.signOut({ scope: 'local' });
+    throw new Error('Esta cuenta no tiene acceso al panel municipal.');
+  }
   return data;
 }
 
@@ -1023,43 +1014,42 @@ export async function resetPassword(email) {
   if (error) throw error;
 }
 
+async function panelContext(session) {
+  if (!session?.user?.id) return null;
+  const { data, error } = await withTimeout(sb.rpc('panel_admin_context'), 8000);
+  if (error) throw new Error('No se pudo verificar el permiso municipal. Vuelve a intentar.');
+  return data?.user_id === session.user.id && data.city ? data : null;
+}
+
 export async function getSession() {
   try {
     const { data, error } = await withTimeout(sb.auth.getSession(), 8000);
     if (error) throw error;
-    return data.session || null;
-  } catch (err) { console.error('[session]', err); return null; }
+    const access = await panelContext(data.session);
+    if (!access) return null;
+    return { ...data.session, panel: access };
+  } catch (err) { console.error('[acceso municipal]', err); return null; }
+}
+
+// Revalidar también las pestañas abiertas y las restauradas desde la caché del navegador.
+if (/\/page-\d+\.html$/.test(location.pathname)) {
+  const check = async () => {
+    if (!(await getSession())) location.replace('acceso.html');
+  };
+  window.addEventListener('focus', check);
+  window.addEventListener('pageshow', event => { if (event.persisted) check(); });
+  setInterval(check, 30000);
 }
 
 export async function signOut() {
   try { await withTimeout(sb.auth.signOut(), 8000); } catch (err) { console.error('[signOut]', err); }
 }
 
-/* Perfil del usuario autenticado, cruzado con la tabla "users" si existe ahí */
 export async function getCurrentUserProfile() {
   const session = await getSession();
   if (!session) return null;
-  try {
-    const { data, error } = await withTimeout(
-      sb.from('users').select('*').eq('id', session.user.id).maybeSingle()
-    );
-    if (error) throw error;
-    const role = data?.role || 'admin';
-    const city = await getMunicipalContext();
-    return {
-      email: session.user.email,
-      name:  data?.name || session.user.user_metadata?.name || session.user.email,
-      role,
-      /* Con municipios: administra solo el admin municipal de su ciudad. Sin ellos: el rol «admin». */
-      city: city?.city || null,
-      cityName: city?.cityName || null,
-      canManage: city ? city.admin : role === 'admin',
-    };
-  } catch (err) {
-    console.error('[profile]', err);
-    /* Como antes: si no se pudo leer el perfil se muestran los botones; la base vuelve a comprobar al guardar. */
-    return { email: session.user.email, name: session.user.user_metadata?.name || session.user.email, role: 'admin', city: null, cityName: null, canManage: true };
-  }
+  return { email: session.user.email, name: session.panel.name || session.user.email,
+    role: 'admin', city: session.panel.city, cityName: session.panel.city_name, canManage: true };
 }
 
 /* ══════════════════════════════════════

@@ -3,3 +3,4 @@ docs/
 node_modules/
 .landing-build/
 .site-build/
+/demo/

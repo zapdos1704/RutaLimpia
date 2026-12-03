@@ -1,12 +1,15 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+  <script>
+    if (location.protocol === 'file:') location.replace('http://127.0.0.1:3000/page-1.html');
+  </script>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>RutaLimpia — Mapa en vivo</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap"/>
-<link rel="stylesheet" href="shared.css?v=2b83d0cd"/>
-<link rel="stylesheet" href="route-player.css?v=2b83d0cd"/>
+<link rel="stylesheet" href="shared.css?v=71e7af26"/>
+<link rel="stylesheet" href="route-player.css?v=71e7af26"/>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css"/>
 <style>
 /* ── Mapa ── */
@@ -794,35 +797,38 @@
 .ai-step-head { font-size: 12px; letter-spacing: .01em; }
 .form-input:focus, .form-select:focus, .form-textarea:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(59,130,246,.22); }
 </style>
-<link rel="stylesheet" href="mobile.css?v=2b83d0cd"/>
+<link rel="stylesheet" href="mobile.css?v=71e7af26"/>
 <!-- rl-hints:start -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin/>
 <link rel="preconnect" href="https://psbxfrwcubgwmycztiqu.supabase.co" crossorigin/>
 <link rel="preconnect" href="https://api.maptiler.com" crossorigin/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link rel="modulepreload" href="icons.js?v=2b83d0cd"/>
-<link rel="modulepreload" href="db.js?v=2b83d0cd"/>
-<link rel="modulepreload" href="events.js?v=2b83d0cd"/>
-<link rel="modulepreload" href="service-stats.js?v=2b83d0cd"/>
-<link rel="modulepreload" href="municipal-catalog.js?v=2b83d0cd"/>
-<link rel="modulepreload" href="fleet-ui.js?v=2b83d0cd"/>
-<link rel="modulepreload" href="bridge-auth.js?v=2b83d0cd"/>
-<link rel="modulepreload" href="vehicle-colors.js?v=2b83d0cd"/>
-<link rel="modulepreload" href="trail.js?v=2b83d0cd"/>
-<link rel="modulepreload" href="route-planning.js?v=2b83d0cd"/>
-<link rel="modulepreload" href="geo.js?v=2b83d0cd"/>
-<link rel="modulepreload" href="route-learning.js?v=2b83d0cd"/>
-<link rel="modulepreload" href="route-watch.js?v=2b83d0cd"/>
-<link rel="modulepreload" href="route-wizard.js?v=2b83d0cd"/>
-<link rel="modulepreload" href="ai-routing.js?v=2b83d0cd"/>
-<link rel="modulepreload" href="ai-recovery.js?v=2b83d0cd"/>
-<link rel="modulepreload" href="admin-tools.js?v=2b83d0cd"/>
-<link rel="modulepreload" href="db-errors.js?v=2b83d0cd"/>
-<link rel="modulepreload" href="dump-sites.js?v=2b83d0cd"/>
-<link rel="modulepreload" href="schedules.js?v=2b83d0cd"/>
-<link rel="modulepreload" href="route-player.js?v=2b83d0cd"/>
-<link rel="modulepreload" href="route-playback.js?v=2b83d0cd"/>
+<link rel="modulepreload" href="icons.js?v=71e7af26"/>
+<link rel="modulepreload" href="db.js?v=71e7af26"/>
+<link rel="modulepreload" href="panel-client.js?v=71e7af26"/>
+<link rel="modulepreload" href="events.js?v=71e7af26"/>
+<link rel="modulepreload" href="service-stats.js?v=71e7af26"/>
+<link rel="modulepreload" href="municipal-catalog.js?v=71e7af26"/>
+<link rel="modulepreload" href="fleet-schedule.js?v=71e7af26"/>
+<link rel="modulepreload" href="html-text.js?v=71e7af26"/>
+<link rel="modulepreload" href="bridge-auth.js?v=71e7af26"/>
+<link rel="modulepreload" href="vehicle-colors.js?v=71e7af26"/>
+<link rel="modulepreload" href="trail.js?v=71e7af26"/>
+<link rel="modulepreload" href="fleet-ui.js?v=71e7af26"/>
+<link rel="modulepreload" href="route-planning.js?v=71e7af26"/>
+<link rel="modulepreload" href="geo.js?v=71e7af26"/>
+<link rel="modulepreload" href="route-learning.js?v=71e7af26"/>
+<link rel="modulepreload" href="route-watch.js?v=71e7af26"/>
+<link rel="modulepreload" href="route-wizard.js?v=71e7af26"/>
+<link rel="modulepreload" href="ai-routing.js?v=71e7af26"/>
+<link rel="modulepreload" href="ai-recovery.js?v=71e7af26"/>
+<link rel="modulepreload" href="admin-tools.js?v=71e7af26"/>
+<link rel="modulepreload" href="db-errors.js?v=71e7af26"/>
+<link rel="modulepreload" href="dump-sites.js?v=71e7af26"/>
+<link rel="modulepreload" href="schedules.js?v=71e7af26"/>
+<link rel="modulepreload" href="route-player.js?v=71e7af26"/>
+<link rel="modulepreload" href="route-playback.js?v=71e7af26"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/+esm"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/functions-js@2.116.0/+esm"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/realtime-js@2.116.0/+esm"/>
@@ -1097,7 +1103,7 @@
 <div class="modal-overlay" id="route-modal">
   <div class="modal wide">
     <div class="modal-header">
-      <span class="modal-title"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3 20.34 3.03 15 5.1 9 3 3.36 4.9c-.21.07-.36.25-.36.48V20.5c0 .28.22.5.5.5l.16-.03L9 18.9l6 2.1 5.64-1.9c.21-.07.36-.25.36-.48V3.5c0-.28-.22-.5-.5-.5zM15 19l-6-2.11V5l6 2.11V19z"/></svg> Nueva ruta</span>
+      <span class="modal-title"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3 20.34 3.03 15 5.1 9 3 3.36 4.9c-.21.07-.36.25-.36.48V20.5c0 .28.22.5.5.5l.16-.03L9 18.9l6 2.1 5.64-1.9c.21-.07.36-.25.36-.48V3.5c0-.28-.22-.5-.5-.5zM15 19l-6-2.11V5l6 2.11V19z"/></svg> <span id="route-editor-title">Nueva ruta</span></span>
       <button class="modal-close" data-close-route="1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
     </div>
 
@@ -1238,9 +1244,9 @@
 
 <script type="module" id="rl-icons-bridge">
   /* Publica window.rlIcon antes de que shared.js pinte nada. */
-  import './icons.js?v=2b83d0cd';
+  import './icons.js?v=71e7af26';
 </script>
-<script src="shared.js?v=2b83d0cd"></script>
+<script src="shared.js?v=71e7af26"></script>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script type="module">
 import {
@@ -1248,29 +1254,30 @@ import {
   TRAIL_WINDOWS, DEFAULT_TRAIL_WINDOW, todayIso, capacityPct, capacityLabel,
   getRoutesByVehicle, getVehicleCrew, getFleetEvents, getVehicleEvents,
   getSession, getCurrentUserProfile, getNotifications, signOut, updateRouteInfo,
-} from './db.js?v=2b83d0cd';
-import { mountMunicipalCatalog } from './municipal-catalog.js?v=2b83d0cd';
-import { icon } from './icons.js?v=2b83d0cd';
-import { bridgeAuthHeaders } from './bridge-auth.js?v=2b83d0cd';
-import { mapColorFor } from './vehicle-colors.js?v=2b83d0cd';
+} from './db.js?v=71e7af26';
+import * as municipalData from './db.js?v=71e7af26';
+import { mountMunicipalCatalog } from './municipal-catalog.js?v=71e7af26';
+import { icon } from './icons.js?v=71e7af26';
+import { bridgeAuthHeaders } from './bridge-auth.js?v=71e7af26';
+import { mapColorFor } from './vehicle-colors.js?v=71e7af26';
 import {
   cleanTrail, segmentsToLines, createTrailSnapper, buildPlayback, positionAt,
   traveledLine, formatDuration, distanceMeters,
   getOsrmEndpoint, setOsrmEndpoint, DEFAULT_OSRM,
-} from './trail.js?v=2b83d0cd';
-import { mountNewTruckModal, escapeHtml } from './fleet-ui.js?v=2b83d0cd';
-import { eventMeta, derivePauseState, groupByVehicle, timeAgo, shortTime, EVENT_META } from './events.js?v=2b83d0cd';
+} from './trail.js?v=71e7af26';
+import { mountNewTruckModal, escapeHtml } from './fleet-ui.js?v=71e7af26';
+import { eventMeta, derivePauseState, groupByVehicle, timeAgo, shortTime, EVENT_META } from './events.js?v=71e7af26';
 import {
   pointInRing, ringAreaKm2, ringSelfIntersects, insideRatio, closeRing,
-  fetchOSRMRoute, fetchOSRMRoutes, saveRouteAiPlan, fetchRouteAiPlan, isMissingMigration, suggestRouteForZone, fetchRoutePlans, saveRoutePlan, evaluateProximity,
-  saveRouteExtras, saveRouteFlags, applyRouteChange, logRouteEvent, setLearningEnabled,
-} from './route-planning.js?v=2b83d0cd';
-import { fmtClock, fitRouteToPoints, clipRouteToRing, retimeTimeline } from './route-learning.js?v=2b83d0cd';
-import { createRouteWatcher } from './route-watch.js?v=2b83d0cd';
-import { learnFromGps, generateAiRoute } from './route-wizard.js?v=2b83d0cd';
-import { mountDumpSites, mountSchedules } from './admin-tools.js?v=2b83d0cd';
-import { openRoutePlayer, closeRoutePlayer, printRoutePlan } from './route-player.js?v=2b83d0cd';
-import { normalizePlan, packAiPlan, unpackAiPlan } from './route-playback.js?v=2b83d0cd';
+  fetchOSRMRoute, fetchOSRMRoutes, fetchRouteAiPlan, suggestRouteForZone, fetchRoutePlans, saveRoutePlan, evaluateProximity,
+  applyRouteChange, logRouteEvent, setLearningEnabled,
+} from './route-planning.js?v=71e7af26';
+import { fmtClock, fitRouteToPoints, clipRouteToRing, retimeTimeline } from './route-learning.js?v=71e7af26';
+import { createRouteWatcher } from './route-watch.js?v=71e7af26';
+import { learnFromGps, generateAiRoute } from './route-wizard.js?v=71e7af26';
+import { mountDumpSites, mountSchedules } from './admin-tools.js?v=71e7af26';
+import { openRoutePlayer, closeRoutePlayer, printRoutePlan } from './route-player.js?v=71e7af26';
+import { normalizePlan, packAiPlan, unpackAiPlan } from './route-playback.js?v=71e7af26';
 
 /* ── SESIÓN / LOGOUT ── */
 window.doLogout = async function() {
@@ -3112,6 +3119,28 @@ const $id = id => document.getElementById(id);
 ══════════════════════════════════════ */
 let routeMode = null;   // 'learning' | 'ai' | null
 
+let routeToRedesign = null;
+function redesignRoute(route) {
+  resetRouteModal();
+  openRouteModal();
+  routeToRedesign = route;
+  $id('route-editor-title').textContent = 'Rediseñar ' + route.name;
+  $id('nr-name').value = route.name;
+  $id('nr-desc').value = route.description || '';
+  $id('pl-vehicle').value = route.vehicle_id || '';
+  $id('nr-service').value = route.service_kind || 'public';
+  $id('nr-area').value = route.area_kind || 'urban';
+  $id('nr-steep').checked = route.has_steep_terrain;
+  $id('nr-narrow').checked = route.has_narrow_alleys;
+  $id('ln-enabled').checked = route.learning_enabled;
+  const col = $id('pl-color');
+  if (route.color && col) { col.value = route.color; col.dispatchEvent(new Event('input')); }
+  const ring = route.zone_geojson?.coordinates?.[0];
+  if (ring) { plan.zone = ring; plan.ring = ring.slice(0,-1); }
+  plan.start = route.start_geojson?.coordinates || null;
+  plan.end = route.end_geojson?.coordinates || null;
+  renderPlanDraft(); updatePlanInfo();
+}
 function openRouteModal() {
   fillPlanVehicleSelect();
   $id('route-modal').classList.add('open');
@@ -3144,6 +3173,7 @@ function setRouteMode(mode) {
 const routeSourceLabel = () => (
   plan.source === 'learning' ? 'aprendido del GPS' :
   plan.source === 'ai'       ? 'generado por la IA' :
+  municipalData.sb.isDemo ? 'Demostración en línea recta a 15 km/h. Sin ajuste a calles.' :
   plan.source === 'osrm'     ? 'sugerido con OSRM' : 'inicio y fin manuales');
 
 function vehicleLabel(id) {
@@ -3289,8 +3319,8 @@ async function saveRoute(btn) {
   const originalLabel = btn.textContent;
   btn.textContent = 'Guardando…';
   try {
-    const routeId = await saveRoutePlan({
-      name,
+    await saveRoutePlan({
+      id: routeToRedesign?.id, expected: routeToRedesign?.updated_at, name,
       vehicleId: $id('pl-vehicle').value,
       ring: plan.zone,
       color: plan.color,
@@ -3300,32 +3330,16 @@ async function saveRoute(btn) {
       mode: plan.source === 'osrm' ? 'osrm' : 'manual',
       description: $id('nr-desc').value.trim(),
       routeType: legacyRouteType(),
+      service: $id('nr-service').value, area: $id('nr-area').value,
+      extras: {
+        mode: plan.source === 'learning' ? 'learning' : plan.source === 'ai' ? 'ai' : 'predefined',
+        learning: $id('ln-enabled').checked, timeline: plan.timeline,
+        ai_plan: plan.source === 'ai' && plan.aiPlan ? packAiPlan(plan.aiPlan) : null,
+        steep: $id('nr-steep').checked, narrow: $id('nr-narrow').checked,
+      },
     });
-
-    /* Lo que no cabe en save_route_plan: modo, aprendizaje, ruta predeterminada y horario. */
-    const warnings = [];
-    const mode = plan.source === 'learning' ? 'learning' : plan.source === 'ai' ? 'ai' : 'predefined';
-    try {
-      await saveRouteExtras(routeId, { mode, learningEnabled: $id('ln-enabled').checked, baseRoute: plan.route, timeline: plan.timeline });
-    } catch (err) { console.warn('[route-extras]', err); warnings.push(err.message); }
-    if (plan.source === 'ai' && plan.aiPlan?.hasNames) {
-      try { await saveRouteAiPlan(routeId, packAiPlan(plan.aiPlan)); }
-      catch (err) {
-        console.warn('[route-ai-plan]', err);
-        warnings.push(isMissingMigration(err) ? 'Falta correr el SQL 009 para guardar las indicaciones de la ruta.' : err.message);
-      }
-    }
-    if ($id('nr-steep').checked || $id('nr-narrow').checked) {
-      try { await saveRouteFlags(routeId, { steep: $id('nr-steep').checked, narrow: $id('nr-narrow').checked }); }
-      catch (err) { console.warn('[route-flags]', err); }
-    }
-    /* Servicio (público / comercial) y zona (urbana / rural). Sin la migración de municipios
-       las columnas no existen: se guarda la ruta igual y solo se omite la clasificación. */
-    try { await updateRouteInfo(routeId, { service_kind: $id('nr-service').value, area_kind: $id('nr-area').value }); }
-    catch (err) { if (!isMissingMigration(err)) { console.warn('[route-class]', err); warnings.push(err.message); } }
-
     closeRouteModal();
-    showToast(warnings.length ? `Ruta y zona guardadas. ${warnings[0]}` : 'Ruta y zona guardadas', warnings.length ? 'warn' : 'success');
+    showToast('Ruta y geocerca guardadas', 'success');
     loadMapData();
   } catch (err) {
     console.error('[saveRoutePlan]', err);
@@ -3337,6 +3351,8 @@ async function saveRoute(btn) {
 }
 
 function resetRouteModal() {
+  routeToRedesign = null;
+  $id('route-editor-title').textContent = 'Nueva ruta';
   ['nr-name', 'nr-desc'].forEach(id => { $id(id).value = ''; });
   $id('nr-steep').checked = false;
   $id('nr-narrow').checked = false;
@@ -3655,6 +3671,7 @@ function updatePlanInfo() {
 }
 
 /* ── Selección en el mapa (zona / inicio / fin) ── */
+let editingFence = null;
 function beginPlanPick(kind) {
   if (planPick) return;
   if (kind !== 'zone' && !plan.zone) { showToast('Primero dibuja la zona', 'warn'); return; }
@@ -3691,7 +3708,7 @@ function endPlanPick() {
   $id('draw-hint').classList.remove('show');
   $id('draw-undo').hidden = true;
   $id('draw-finish').hidden = true;
-  $id('route-modal').classList.add('open');
+  if (!editingFence) $id('route-modal').classList.add('open');
   renderPlanDraft(); updatePlanInfo();
 }
 
@@ -3701,6 +3718,7 @@ function cancelPlanPick() {
     plan.zone = plan.prevZone || null;
   }
   endPlanPick();
+  if (editingFence) { editingFence = null; resetRouteModal(); }
   showToast('Selección cancelada', 'info');
 }
 
@@ -3750,7 +3768,7 @@ window.undoPlanPoint = function() {
     : `${plan.ring.length} vértices · «Terminar zona» o doble clic`;
 };
 
-window.finishPlanDraw = function() {
+window.finishPlanDraw = async function() {
   if (planPick !== 'zone') return;
   if (plan.ring.length < 3) { showToast('La zona necesita al menos 3 puntos', 'warn'); return; }
   if (ringSelfIntersects(plan.ring)) { showToast('Los lados de la zona se cruzan: usa «Deshacer» y corrígelos', 'warn'); return; }
@@ -3759,6 +3777,19 @@ window.finishPlanDraw = function() {
   if (km2 < MIN_ZONE_KM2) { showToast(`La zona mide ${Math.round(km2 * 1e6)} m²; el mínimo es ${Math.round(MIN_ZONE_KM2 * 1e6)} m². Aleja el mapa y dibújala más grande`, 'warn'); return; }
 
   plan.zone = closeRing(plan.ring);
+  if (editingFence) {
+    const route = editingFence;
+    const zone = { type: 'Polygon', coordinates: [plan.zone] };
+    endPlanPick();
+    editingFence = null;
+    resetRouteModal();
+    try {
+      await updateRouteInfo(route.id, { zone_geometry: zone, zone_estimated: false }, route.updated_at);
+      await loadMapData();
+      showToast('Geocerca actualizada', 'success');
+    } catch (err) { showToast(err.message, 'error'); }
+    return;
+  }
   refitToZone();
   endPlanPick();
   const lngs = plan.zone.map(p => p[0]), lats = plan.zone.map(p => p[1]);
@@ -3986,14 +4017,22 @@ async function main() {
       mountDumpSites({ map, stage: $id('map-stage'), actions });
       mountSchedules({ actions });
     }
-    /* Rutas y dispositivos: todo el personal consulta; el administrador municipal gestiona. */
+    /* Catálogo privado de administración municipal. */
     if (p?.city && actions) {
-      mountMunicipalCatalog({
-        actions, profile: p,
+      const catalog = mountMunicipalCatalog({
+        actions, data: municipalData, profile: p, newRoute: openRouteModal, redesignRoute,
+        editZone: route => {
+          resetRouteModal();
+          editingFence = route;
+          window.viewSavedRoute?.(route.id);
+          beginPlanPick('zone');
+          $id('draw-hint-text').textContent = 'Dibuja la geocerca de ' + route.name;
+        },
         vehicles: () => vehicles,
         showRoute: id => window.viewSavedRoute?.(id),
         reload: () => loadMapData(),
       });
+      if (location.hash === '#rutas') catalog.open();
     }
   });
 

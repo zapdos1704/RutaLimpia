@@ -1,6 +1,13 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+  <script>
+    if (location.protocol === 'file:') location.replace('http://127.0.0.1:3000/acceso.html');
+  </script>
+  <script>
+    // Supabase consume el fragmento al inicializar la sesión.
+    const recoveryLinkOpened = new URLSearchParams(location.hash.slice(1)).get('type') === 'recovery';
+  </script>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>RutaLimpia — Acceso</title>
@@ -386,16 +393,17 @@ html, body {
 }
 .screen.active { animation: fadeUp .3s ease; }
 </style>
-<link rel="stylesheet" href="mobile.css?v=2b83d0cd"/>
+<link rel="stylesheet" href="mobile.css?v=71e7af26"/>
 <!-- rl-hints:start -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin/>
 <link rel="preconnect" href="https://psbxfrwcubgwmycztiqu.supabase.co" crossorigin/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link rel="modulepreload" href="db.js?v=2b83d0cd"/>
-<link rel="modulepreload" href="events.js?v=2b83d0cd"/>
-<link rel="modulepreload" href="service-stats.js?v=2b83d0cd"/>
-<link rel="modulepreload" href="icons.js?v=2b83d0cd"/>
+<link rel="modulepreload" href="db.js?v=71e7af26"/>
+<link rel="modulepreload" href="panel-client.js?v=71e7af26"/>
+<link rel="modulepreload" href="events.js?v=71e7af26"/>
+<link rel="modulepreload" href="service-stats.js?v=71e7af26"/>
+<link rel="modulepreload" href="icons.js?v=71e7af26"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/+esm"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/functions-js@2.116.0/+esm"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/realtime-js@2.116.0/+esm"/>
@@ -424,10 +432,11 @@ html, body {
     <div class="screen active" id="screen-login">
       <div class="screen-title">Iniciar sesión</div>
       <div class="screen-sub">Bienvenido de vuelta. Ingresa tus credenciales para continuar.</div>
+    <a href="demo/page-4.html" style="color:inherit;text-decoration:underline">Probar el panel completo con datos de ejemplo</a>
 
       <div class="field">
         <label>Correo electrónico</label>
-        <input type="email" id="login-email" placeholder="correo@ejemplo.com"/>
+        <input type="email" id="login-email" placeholder="Tu correo municipal" autocomplete="username"/>
         <span class="field-error" id="login-email-err">Ingresa un correo válido.</span>
       </div>
 
@@ -453,6 +462,12 @@ html, body {
     </div>
 
     <!-- ══ SCREEN 3: RECUPERAR CONTRASEÑA ══ -->
+    <form class="screen" id="screen-password">
+      <div class="screen-title">Elige tu contraseña</div>
+      <div class="field"><label for="new-password">Nueva contraseña, mínimo 12 caracteres</label>
+        <input id="new-password" type="password" minlength="12" required autocomplete="new-password"></div>
+      <button class="btn-primary" type="submit">Guardar y entrar</button>
+    </form>
     <div class="screen" id="screen-forgot">
       <div class="back-row" onclick="goTo('screen-login')">
         <span class="back-arrow">←</span>
@@ -468,7 +483,7 @@ html, body {
 
       <div class="field" id="forgot-field">
         <label>Correo electrónico</label>
-        <input type="email" id="forgot-email" placeholder="correo@ejemplo.com"/>
+        <input type="email" id="forgot-email" placeholder="Tu correo municipal" autocomplete="username"/>
         <span class="field-error" id="forgot-email-err">Ingresa un correo válido.</span>
       </div>
 
@@ -487,16 +502,37 @@ html, body {
 <!-- LEAFLET -->
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script type="module">
-import { signIn, resetPassword, getSession } from './db.js?v=2b83d0cd';
-import { icon } from './icons.js?v=2b83d0cd';
+import { sb, signIn, resetPassword, getSession } from './db.js?v=71e7af26';
+import { icon } from './icons.js?v=71e7af26';
 
-/* ── Si ya hay una sesión activa, saltar directo al dashboard ── */
+const local = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
+const panelHome = local ? 'page-1.html#rutas' : 'page-4.html';
+if (local) {
+  document.querySelector('#screen-login .screen-sub').textContent = 'Panel de pruebas local. Usa tu cuenta de administrador municipal.';
+}
+let recovering = recoveryLinkOpened;
+sb.auth.onAuthStateChange(event => {
+  if (event === 'PASSWORD_RECOVERY') { recovering = true; goTo('screen-password'); }
+});
 getSession().then(session => {
-  if (session) window.location.href = 'page-4.html';
+  if (recovering && session) goTo('screen-password');
+  else if (session) location.replace(panelHome);
+});
+document.getElementById('screen-password').addEventListener('submit', async event => {
+  event.preventDefault();
+  try {
+    if (!(await getSession())) throw new Error('Solicita otro enlace de acceso municipal.');
+    const input = document.getElementById('new-password');
+    const { error } = await sb.auth.updateUser({ password: input.value });
+    if (error) throw error;
+    input.value = '';
+    location.replace(panelHome);
+  } catch (err) { showToast(err.message, 'error'); }
 });
 /* ══════════════════════════════════════
    MAPA
 ══════════════════════════════════════ */
+if (window.L) {
 const map = L.map('map', {
   center: [20.6597, -103.3496],
   zoom: 14,
@@ -511,6 +547,7 @@ const map = L.map('map', {
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19,
 }).addTo(map);
+}
 
 /* ══════════════════════════════════════
    NAVEGACIÓN ENTRE SCREENS
@@ -600,7 +637,7 @@ window.doLogin = async function() {
   try {
     await signIn(email, pw);
     showToast('Sesión iniciada', 'success');
-    setTimeout(() => window.location.href = 'page-4.html', 700);
+    setTimeout(() => window.location.href = panelHome, 700);
   } catch (err) {
     showToast(err.message || 'Credenciales incorrectas', 'error');
   } finally {

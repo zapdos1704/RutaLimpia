@@ -8,17 +8,17 @@
    función save_route_plan, que exige una sesión Supabase autenticada).
 ══════════════════════════════════════════════════════ */
 
-import { sb } from './db.js?v=2b83d0cd';
-import { getOsrmEndpoint } from './trail.js?v=2b83d0cd';
-import { bridgeAuthHeaders } from './bridge-auth.js?v=2b83d0cd';
+import { sb } from './db.js?v=71e7af26';
+import { getOsrmEndpoint } from './trail.js?v=71e7af26';
+import { bridgeAuthHeaders } from './bridge-auth.js?v=71e7af26';
 
 const PUBLIC_OSRM = /router\.project-osrm\.org/i;
 const REQUEST_TIMEOUT_MS = 20_000;
 
 /* La geometría vive en geo.js (sin dependencias, probada en Node); se reexporta
    aquí para no cambiar los imports existentes. */
-import { haversineM, pointInRing, distanceToRingM, polylineLengthM, alongLine, closeRing, ringAreaKm2, ringCentroid, ringSelfIntersects, insideRatio } from './geo.js?v=2b83d0cd';
-export * from './geo.js?v=2b83d0cd';
+import { haversineM, pointInRing, distanceToRingM, polylineLengthM, alongLine, closeRing, ringAreaKm2, ringCentroid, ringSelfIntersects, insideRatio } from './geo.js?v=71e7af26';
+export * from './geo.js?v=71e7af26';
 
 /* ── OSRM ──────────────────────────────────────────── */
 
@@ -59,6 +59,10 @@ export async function streetNameAt(coord) {
 }
 
 export async function fetchOSRMRoute(start, end) {
+  if (sb.isDemo) {
+    const distanceMeters = haversineM(start, end);
+    return { geometry: { type:'LineString', coordinates:[start,end] }, distanceMeters, durationSeconds:distanceMeters * 3.6 / 15 };
+  }
   const data = await osrm(`/route/v1/driving/${coordText([start, end])}?overview=full&geometries=geojson&steps=false`);
   const route = data.routes?.[0];
   if (!route?.geometry) throw new Error('OSRM no encontró una ruta entre los puntos');
@@ -152,24 +156,13 @@ export async function fetchRoutePlans() {
   }));
 }
 
-/** Guarda la ruta con la función save_route_plan (solo usuarios autenticados). */
 export async function saveRoutePlan(plan) {
-  const { data: sessionData } = await sb.auth.getSession();
-  if (!sessionData?.session) throw new Error('Debes iniciar sesión para guardar rutas');
-
-  const { data, error } = await sb.rpc('save_route_plan', {
-    p_name: plan.name,
-    p_vehicle_id: plan.vehicleId || null,
-    p_zone_geojson: { type: 'Polygon', coordinates: [closeRing(plan.ring)] },
-    p_color: plan.color,
-    p_start_lng: plan.start[0],
-    p_start_lat: plan.start[1],
-    p_end_lng: plan.end[0],
-    p_end_lat: plan.end[1],
-    p_route_geojson: plan.routeGeometry,
-    p_planning_mode: plan.mode,
-    p_description: plan.description || null,
-    p_route_type: plan.routeType || 'residential',
+  const { data, error } = await sb.rpc('save_municipal_route', {
+    p_plan: { id: plan.id, expected: plan.expected, name: plan.name, vehicle: plan.vehicleId || null,
+      zone: { type: 'Polygon', coordinates: [closeRing(plan.ring)] }, color: plan.color,
+      start: plan.start, end: plan.end, line: plan.routeGeometry, mode: plan.mode,
+      description: plan.description || null, legacy_type: plan.routeType },
+    p_service: plan.service, p_area: plan.area, p_extras: plan.extras,
   });
   if (error) throw error;
   return data;
