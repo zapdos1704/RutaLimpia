@@ -16,3 +16,24 @@ Con Node 22 y las dependencias instaladas, usa `npm run preview:panel` y abre `h
 4. Prueba el acceso municipal, la separación entre ciudades y el rechazo de una cuenta ciudadana. Verifica la edición de una ruta de prueba y su geocerca. Si faltan los objetos de IA, revisa la instalación del servicio de entrenamiento antes de habilitar la aprobación de modelos.
 
 El acceso real depende de panel_admin_context. Publicar antes de preparar la base puede impedir el inicio de sesión.
+
+## Actualización de una base anterior al esquema municipal
+
+Ejecuta primero [la revisión previa](sql/antes_de_migrar.sql) en el editor SQL. Devuelve un resumen sin nombres, correos ni coordenadas. Requiere las tablas históricas del proyecto y PostGIS en extensions. Si falla, conserva el mensaje de error y detén la actualización.
+
+- Si faltan requisitos, compara la estructura con la versión de origen antes de continuar.
+- Si aparecen cambios ya presentes, verifica sus versiones y evita repetirlos. En particular, user_places puede existir de forma independiente.
+- Las rutas activas sin geocerca y con trazo utilizable reciben una zona provisional de 35 metros a cada lado. Revisa los trazos faltantes y las zonas inválidas. Una zona estimada requiere validación municipal.
+- Revisa las rutas cuyo servicio no se puede deducir, y los vínculos históricos de las estadísticas. Conserva el historial.
+- La migración inicial asigna a Sahuayo el histórico sin autor, los vehículos, el personal existente y otros registros operativos. Identifica excepciones antes de migrar. El administrador de Sahuayo gestiona las rutas sin autor. La pertenencia actual permite un municipio por cuenta.
+
+### Orden para ensayar en una copia restaurada
+
+Las migraciones se mantienen en el repositorio del backend, dentro de supabase/migrations. Aplica únicamente las pendientes y registra las versiones con el proceso de migraciones del proyecto.
+
+1. 20261122000000_municipios.sql incorpora municipios, clasificación de rutas, dispositivos y reglas por ciudad.
+2. 20261123000000_ia_modelos.sql incorpora candidatos y revisión de modelos. El entrenamiento requiere además el servicio de IA.
+3. 20261202000000_lugares_y_negocios.sql incorpora user_places. El borrado de rutas consulta esta tabla para conservar el historial.
+4. 20261202010000_panel_admin_rutas.sql incorpora administradores privados, geocercas estimadas, detección de recorridos y eliminación o archivo.
+
+Coordina el cambio de la base, el backend y el sitio durante la misma ventana de mantenimiento. La tabla privada de administradores empieza vacía. Identifica y verifica las cuentas reales de ambos municipios antes del cambio. Habilita únicamente las autorizadas y comprueba el acceso antes de reabrir el servicio. Si el ensayo falla, corrige la causa y repítelo sobre una copia limpia. Para volver atrás en producción prepara de antemano la restauración del respaldo y las versiones compatibles del sitio y backend.
