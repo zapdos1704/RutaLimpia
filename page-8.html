@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>RutaLimpia — Quejas</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap"/>
-<link rel="stylesheet" href="shared.css?v=71e7af26"/>
+<link rel="stylesheet" href="shared.css?v=b10ec488"/>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css"/>
 <style>
 .main { flex: 1; overflow-y: auto; overflow-x: hidden; min-width: 0; }
@@ -244,18 +244,19 @@
   .vtab        { flex: 1; justify-content: center; }
 }
 </style>
-<link rel="stylesheet" href="mobile.css?v=71e7af26"/>
+<link rel="stylesheet" href="mobile.css?v=b10ec488"/>
 <!-- rl-hints:start -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin/>
 <link rel="preconnect" href="https://psbxfrwcubgwmycztiqu.supabase.co" crossorigin/>
 <link rel="preconnect" href="https://api.maptiler.com" crossorigin/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link rel="modulepreload" href="icons.js?v=71e7af26"/>
-<link rel="modulepreload" href="db.js?v=71e7af26"/>
-<link rel="modulepreload" href="panel-client.js?v=71e7af26"/>
-<link rel="modulepreload" href="events.js?v=71e7af26"/>
-<link rel="modulepreload" href="service-stats.js?v=71e7af26"/>
+<link rel="modulepreload" href="icons.js?v=b10ec488"/>
+<link rel="modulepreload" href="db.js?v=b10ec488"/>
+<link rel="modulepreload" href="panel-client.js?v=b10ec488"/>
+<link rel="modulepreload" href="events.js?v=b10ec488"/>
+<link rel="modulepreload" href="service-stats.js?v=b10ec488"/>
+<link rel="modulepreload" href="html-text.js?v=b10ec488"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/+esm"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/functions-js@2.116.0/+esm"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/realtime-js@2.116.0/+esm"/>
@@ -376,16 +377,32 @@
 
 <script type="module" id="rl-icons-bridge">
   /* Publica window.rlIcon antes de que shared.js pinte nada. */
-  import './icons.js?v=71e7af26';
+  import './icons.js?v=b10ec488';
 </script>
-<script src="shared.js?v=71e7af26"></script>
+<script src="shared.js?v=b10ec488"></script>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script type="module">
 import {
   getReports, resolveReport, getRoutes, getCollections,
   getSession, getCurrentUserProfile, getNotifications, signOut,
-} from './db.js?v=71e7af26';
-import { icon } from './icons.js?v=71e7af26';
+} from './db.js?v=b10ec488';
+import { icon } from './icons.js?v=b10ec488';
+import { escapeHtml } from './html-text.js?v=b10ec488';
+
+/* Lo que escriben los ciudadanos (descripción) y el personal (rutas, motivos)
+   se escapa SIEMPRE antes de meterlo en HTML: una queja con <img onerror=…>
+   no debe poder ejecutar código en la sesión del administrador. */
+const esc = escapeHtml;
+/* Argumento de texto seguro dentro de un onclick="…". */
+const jsArg = value => escapeHtml(JSON.stringify(String(value ?? '')));
+/* Fotos: solo direcciones http(s); nunca javascript: ni data:. */
+function safeImageUrl(value) {
+  if (!value) return '';
+  try {
+    const url = new URL(String(value), location.href);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : '';
+  } catch { return ''; }
+}
 
 window.doLogout = async function() {
   await signOut();
@@ -666,9 +683,9 @@ function initMap() {
       const p = e.features[0].properties;
       new maplibregl.Popup({ className: 'rl-popup', offset: 10 })
         .setLngLat(e.lngLat)
-        .setHTML(`<div class="pop-title">${p.category}</div>
-                  <div class="pop-meta">${p.description}</div>
-                  <div class="pop-meta" style="margin-top:5px">${icon('place')} ${p.route}<br/>${p.date}</div>`)
+        .setHTML(`<div class="pop-title">${esc(p.category)}</div>
+                  <div class="pop-meta">${esc(p.description)}</div>
+                  <div class="pop-meta" style="margin-top:5px">${icon('place')} ${esc(p.route)}<br/>${esc(p.date)}</div>`)
         .addTo(map);
     });
 
@@ -682,15 +699,15 @@ function zoneTooltip(p) {
   const incidencias = JSON.parse(p.incidentList || '[]');
   const categorias  = JSON.parse(p.categoryList || '[]');
   return `
-    <div class="pop-title">${p.name}</div>
+    <div class="pop-title">${esc(p.name)}</div>
     <div class="zone-figures">
-      <div class="zone-figure"><span class="zf-num" style="color:#facc15">${p.quejas}</span><span class="zf-lbl">quejas</span></div>
-      <div class="zone-figure"><span class="zf-num" style="color:#f87171">${p.incidencias}</span><span class="zf-lbl">incidencias</span></div>
+      <div class="zone-figure"><span class="zf-num" style="color:#facc15">${esc(p.quejas)}</span><span class="zf-lbl">quejas</span></div>
+      <div class="zone-figure"><span class="zf-num" style="color:#f87171">${esc(p.incidencias)}</span><span class="zf-lbl">incidencias</span></div>
     </div>
     ${categorias.length ? `<div class="zone-sec">Motivos</div>${categorias.map(c =>
-      `<div class="zone-line"><span>${c[0]}</span><b>${c[1]}</b></div>`).join('')}` : ''}
+      `<div class="zone-line"><span>${esc(c[0])}</span><b>${esc(c[1])}</b></div>`).join('')}` : ''}
     ${incidencias.length ? `<div class="zone-sec">Incidencias de ruta</div>${incidencias.map(i =>
-      `<div class="zone-line"><span>${i}</span></div>`).join('')}` : ''}
+      `<div class="zone-line"><span>${esc(i)}</span></div>`).join('')}` : ''}
     ${!Number(p.quejas) && !Number(p.incidencias) ? '<div class="pop-meta">Sin reportes en esta zona.</div>' : ''}`;
 }
 
@@ -793,7 +810,7 @@ function renderRanking(list) {
   $('rank-list').innerHTML = sorted.map(([category, count], i) => `
     <div class="rank-item">
       <div class="rank-row">
-        <span class="rank-name">${prettify(category)}</span>
+        <span class="rank-name">${esc(prettify(category))}</span>
         <span class="rank-count">${count} queja${count > 1 ? 's' : ''}</span>
       </div>
       <div class="rank-track"><div class="rank-fill" style="width:${Math.round((count / max) * 100)}%;background:${RANK_COLORS[i % RANK_COLORS.length]}"></div></div>
@@ -822,8 +839,9 @@ function statusBadge(status) {
 
 function quejaCard(report) {
   const isResolved = report.status === 'resolved';
-  const photo = report.photo_url
-    ? `<img src="${report.photo_url}" alt="Evidencia" onclick="openLightbox('${report.photo_url}')"/>`
+  const photoUrl = safeImageUrl(report.photo_url);
+  const photo = photoUrl
+    ? `<img src="${esc(photoUrl)}" alt="Evidencia" onclick="openLightbox(this.src)"/>`
     : rlIcon('camera');
   const distance = Number.isFinite(report._distance)
     ? `<span class="queja-dist">a ${Math.round(report._distance)} m de la ruta</span>` : '';
@@ -832,15 +850,15 @@ function quejaCard(report) {
       <div class="queja-photo">${photo}</div>
       <div class="queja-body">
         <div class="queja-top">
-          <span class="queja-cat">${prettify(report.category)}</span>
+          <span class="queja-cat">${esc(prettify(report.category))}</span>
           ${distance}
         </div>
-        <div class="queja-desc">${report.description || 'Sin descripción adicional.'}</div>
+        <div class="queja-desc">${report.description ? esc(report.description) : 'Sin descripción adicional.'}</div>
         <div class="queja-meta">Reportada: ${formatDateTime(report.created_at)}${isResolved ? ` · Resuelta: ${formatDateTime(report.resolved_at)}` : ''}</div>
       </div>
       <div class="queja-right">
         ${statusBadge(report.status)}
-        ${isResolved ? '' : `<button class="btn-resolve" onclick="markResolved('${report.id}', this)">Marcar resuelta</button>`}
+        ${isResolved ? '' : `<button class="btn-resolve" onclick="markResolved(${jsArg(report.id)}, this)">Marcar resuelta</button>`}
       </div>
     </div>`;
 }
@@ -860,8 +878,8 @@ function renderList(list) {
     <div class="route-group ${index === 0 ? 'open' : ''}">
       <div class="rg-header" onclick="toggleRouteGroup(this)">
         <div>
-          <div class="rg-name">${route ? route.name : 'Fuera de ruta'}</div>
-          <div class="rg-type">${route ? prettify(route.route_type) : 'Quejas lejos de cualquier ruta registrada'}</div>
+          <div class="rg-name">${route ? esc(route.name) : 'Fuera de ruta'}</div>
+          <div class="rg-type">${route ? esc(prettify(route.route_type)) : 'Quejas lejos de cualquier ruta registrada'}</div>
         </div>
         <div class="rg-right">
           <span class="rg-count">${reports.length} queja${reports.length > 1 ? 's' : ''}</span>

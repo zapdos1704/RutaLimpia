@@ -1,4 +1,4 @@
-import { simulateFleet } from './fleet-schedule.js?v=71e7af26';
+import { simulateFleet } from './fleet-schedule.js?v=b10ec488';
 /* ══════════════════════════════════════════════════════
    municipal-catalog.js — «Rutas y dispositivos» del municipio
    (migración 20261122000000_municipios.sql).
@@ -10,8 +10,8 @@ import { simulateFleet } from './fleet-schedule.js?v=71e7af26';
      solo el administrador municipal crea, edita y elimina. La base de datos aplica las reglas:
      esta pantalla solo oculta los botones que no se podrían usar.
 ══════════════════════════════════════════════════════ */
-import { icon } from './icons.js?v=71e7af26';
-import { escapeHtml } from './html-text.js?v=71e7af26';
+import { icon } from './icons.js?v=b10ec488';
+import { escapeHtml } from './html-text.js?v=b10ec488';
 const SERVICE = { public: 'Público general', commercial: 'Comercial' };
 const AREA = { urban: 'Urbana', rural: 'Rural' };
 const SUITED = { urban: 'Urbana', rural: 'Rural', both: 'Urbana y rural' };

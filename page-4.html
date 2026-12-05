@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>RutaLimpia — Dashboard</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap"/>
-<link rel="stylesheet" href="shared.css?v=71e7af26"/>
+<link rel="stylesheet" href="shared.css?v=b10ec488"/>
 <style>
 /* ── Solo estilos específicos del Dashboard ── */
 
@@ -246,19 +246,19 @@
   .chart-card.span2 { grid-column: span 2; }
 }
 </style>
-<link rel="stylesheet" href="mobile.css?v=71e7af26"/>
+<link rel="stylesheet" href="mobile.css?v=b10ec488"/>
 <!-- rl-hints:start -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin/>
 <link rel="preconnect" href="https://psbxfrwcubgwmycztiqu.supabase.co" crossorigin/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link rel="modulepreload" href="icons.js?v=71e7af26"/>
-<link rel="modulepreload" href="db.js?v=71e7af26"/>
-<link rel="modulepreload" href="panel-client.js?v=71e7af26"/>
-<link rel="modulepreload" href="events.js?v=71e7af26"/>
-<link rel="modulepreload" href="service-stats.js?v=71e7af26"/>
-<link rel="modulepreload" href="fleet-ui.js?v=71e7af26"/>
-<link rel="modulepreload" href="html-text.js?v=71e7af26"/>
+<link rel="modulepreload" href="icons.js?v=b10ec488"/>
+<link rel="modulepreload" href="db.js?v=b10ec488"/>
+<link rel="modulepreload" href="panel-client.js?v=b10ec488"/>
+<link rel="modulepreload" href="events.js?v=b10ec488"/>
+<link rel="modulepreload" href="service-stats.js?v=b10ec488"/>
+<link rel="modulepreload" href="fleet-ui.js?v=b10ec488"/>
+<link rel="modulepreload" href="html-text.js?v=b10ec488"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/+esm"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/functions-js@2.116.0/+esm"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/realtime-js@2.116.0/+esm"/>
@@ -528,16 +528,17 @@
 
 <script type="module" id="rl-icons-bridge">
   /* Publica window.rlIcon antes de que shared.js pinte nada. */
-  import './icons.js?v=71e7af26';
+  import './icons.js?v=b10ec488';
 </script>
-<script src="shared.js?v=71e7af26"></script>
+<script src="shared.js?v=b10ec488"></script>
 <script type="module">
 import {
   getVehicles, getTelemetry, getCollections, getCampaigns, getWasteStats, capacityPct, getServiceSurvey,
   getSession, getCurrentUserProfile, getNotifications, signOut,
-} from './db.js?v=71e7af26';
-import { mountNewTruckModal } from './fleet-ui.js?v=71e7af26';
-import { summarize, segments } from './service-stats.js?v=71e7af26';
+} from './db.js?v=b10ec488';
+import { mountNewTruckModal } from './fleet-ui.js?v=b10ec488';
+import { summarize, segments } from './service-stats.js?v=b10ec488';
+import { escapeHtml } from './html-text.js?v=b10ec488';
 
 /* ── SESIÓN / LOGOUT ── */
 window.doLogout = async function() {
@@ -744,7 +745,7 @@ function renderShiftBars(colls) {
     const cH = d.total > 0 ? Math.round((d.comp/d.total)*maxH) : 0;
     const col = colors[i % colors.length];
     const lbl = s.length > 5 ? s.slice(0,5) + '.' : s;
-    return `<div class="bar-col" title="${s}: ${d.comp}/${d.total} completadas"><div class="bar-rect" style="height:${cH}px;background:${col}"></div><div class="bar-lbl">${lbl}</div></div>
+    return `<div class="bar-col" title="${escapeHtml(s)}: ${d.comp}/${d.total} completadas"><div class="bar-rect" style="height:${cH}px;background:${col}"></div><div class="bar-lbl">${escapeHtml(lbl)}</div></div>
             <div class="bar-col"><div class="bar-rect" style="height:${maxH-cH}px;background:${col}22"></div><div class="bar-lbl"></div></div>
             ${i < names.length-1 ? '<div style="width:8px"></div>' : ''}`;
   }).join('');
@@ -774,7 +775,7 @@ function renderRouteTypeDonut(colls) {
       ${arcs.map(a=>a.el).join('')}
     </svg>
     <div class="d-legend">
-      ${arcs.map(a=>`<div class="d-item"><div class="d-dot" style="background:${COLORS[a.type]||'#64748b'}"></div>${LABELS[a.type]||a.type}<div class="d-val">${Math.round((a.count/total)*100)}%</div></div>`).join('')}
+      ${arcs.map(a=>`<div class="d-item"><div class="d-dot" style="background:${COLORS[a.type]||'#64748b'}"></div>${escapeHtml(LABELS[a.type]||a.type)}<div class="d-val">${Math.round((a.count/total)*100)}%</div></div>`).join('')}
     </div>`;
 }
 
@@ -834,7 +835,7 @@ function renderDriverPerformance(colls) {
     const pct = Math.round((stats.done / stats.total) * 100);
     const color = pct >= 75 ? 'var(--green-light)' : pct >= 50 ? 'var(--yellow)' : 'var(--red)';
     return `<div class="prog-item">
-      <div class="prog-row"><span class="prog-name">${name}</span><span class="prog-val" style="color:${color}">${stats.done}/${stats.total}</span></div>
+      <div class="prog-row"><span class="prog-name">${escapeHtml(name)}</span><span class="prog-val" style="color:${color}">${stats.done}/${stats.total}</span></div>
       <div class="prog-track"><div class="prog-fill" style="width:${pct}%;background:${colors[i % colors.length]}"></div></div>
     </div>`;
   }).join('');
@@ -863,7 +864,7 @@ function renderRoutesTable(colls) {
     ? colls.filter(c=>c.scheduled_date===today)
     : colls).slice(0,6);
   const badge = { completed:'<span class="badge badge-green">Completada</span>', incomplete:'<span class="badge badge-red">Incompleta</span>', in_progress:'<span class="badge badge-yellow">En progreso</span>', pending:'<span class="badge badge-gray">Pendiente</span>', cancelled:'<span class="badge badge-gray">Cancelada</span>' };
-  tbody.innerHTML = toShow.map(c=>`<tr><td>${c.route?.name||'—'}</td><td>${c.driver?.name||'—'}</td><td>${badge[c.status]||`<span class="badge badge-gray">${c.status}</span>`}</td></tr>`).join('')
+  tbody.innerHTML = toShow.map(c=>`<tr><td>${escapeHtml(c.route?.name||'—')}</td><td>${escapeHtml(c.driver?.name||'—')}</td><td>${badge[c.status]||`<span class="badge badge-gray">${escapeHtml(c.status)}</span>`}</td></tr>`).join('')
     || '<tr><td colspan="3" style="text-align:center;color:var(--text-2)">Sin datos disponibles</td></tr>';
 }
 
@@ -940,7 +941,7 @@ function renderVehicleList(list) {
     <div class="vcard" onclick="selectVehicle(this)">
       <div class="vcard-head">
         <div class="vavatar"><svg viewBox="0 0 24 24"><path d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4z"/></svg></div>
-        <div><div class="vid">${v.economic_number}</div><div class="vruta">${v.plates||'—'}</div></div>
+        <div><div class="vid">${escapeHtml(v.economic_number)}</div><div class="vruta">${escapeHtml(v.plates||'—')}</div></div>
         <div class="vdot dot-${v.status==='active'?'green':v.status==='maintenance'?'red':'gray'}"></div>
       </div>
       <div class="bar-row">

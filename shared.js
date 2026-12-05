@@ -166,12 +166,12 @@ function renderNotifications(list) {
   const visible = _lastNotifs.filter(n => !_dismissedNotifs.has(n.id));
   body.innerHTML = visible.length ? visible.map(n => `
     <div class="alert-card ${typeClass[n.type] || ''}" data-id="${n.id}">
-      <div class="ac-title">${n.title}</div>
-      <div class="ac-desc">${n.desc}</div>
-      <div class="ac-meta">${n.meta || 'Actualizado ahora'}</div>
+      <div class="ac-title">${escapeToast(n.title)}</div>
+      <div class="ac-desc">${escapeToast(n.desc)}</div>
+      <div class="ac-meta">${escapeToast(n.meta || 'Actualizado ahora')}</div>
       <div class="ac-actions">
         <button class="ac-btn" onclick="dismissNotif('${n.id}', this.closest('.alert-card'))">Descartar</button>
-        ${n.action ? `<button class="ac-btn ac-primary" onclick="closeAllPanels();window.location.href='${n.action.href}'">${n.action.label}</button>` : ''}
+        ${n.action ? `<button class="ac-btn ac-primary" onclick="closeAllPanels();window.location.href='${n.action.href}'">${escapeToast(n.action.label)}</button>` : ''}
       </div>
     </div>`).join('') : `<div style="text-align:center;color:var(--text-2);font-size:12px;padding:28px 10px;">${rlIcon('check_circle', { cls: 'ic-green' })} Sin notificaciones pendientes</div>`;
   updateNotifBadge(visible.length);

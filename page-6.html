@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>RutaLimpia — Incidencias</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap"/>
-<link rel="stylesheet" href="shared.css?v=71e7af26"/>
+<link rel="stylesheet" href="shared.css?v=b10ec488"/>
 <style>
 /* ── Específico de Incidencias ── */
 .main {
@@ -298,17 +298,17 @@
   .form-row    { grid-template-columns: 1fr; }
 }
 </style>
-<link rel="stylesheet" href="mobile.css?v=71e7af26"/>
+<link rel="stylesheet" href="mobile.css?v=b10ec488"/>
 <!-- rl-hints:start -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin/>
 <link rel="preconnect" href="https://psbxfrwcubgwmycztiqu.supabase.co" crossorigin/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link rel="modulepreload" href="icons.js?v=71e7af26"/>
-<link rel="modulepreload" href="db.js?v=71e7af26"/>
-<link rel="modulepreload" href="panel-client.js?v=71e7af26"/>
-<link rel="modulepreload" href="events.js?v=71e7af26"/>
-<link rel="modulepreload" href="service-stats.js?v=71e7af26"/>
+<link rel="modulepreload" href="icons.js?v=b10ec488"/>
+<link rel="modulepreload" href="db.js?v=b10ec488"/>
+<link rel="modulepreload" href="panel-client.js?v=b10ec488"/>
+<link rel="modulepreload" href="events.js?v=b10ec488"/>
+<link rel="modulepreload" href="service-stats.js?v=b10ec488"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/+esm"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/functions-js@2.116.0/+esm"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/realtime-js@2.116.0/+esm"/>
@@ -476,17 +476,17 @@
 
 <script type="module" id="rl-icons-bridge">
   /* Publica window.rlIcon antes de que shared.js pinte nada. */
-  import './icons.js?v=71e7af26';
+  import './icons.js?v=b10ec488';
 </script>
-<script src="shared.js?v=71e7af26"></script>
+<script src="shared.js?v=b10ec488"></script>
 <script type="module">
 import {
   getCollections, getVehicles, getTelemetry, resolveCollection, insertIncident, updateIncident, cancelIncident,
   getRoutes, getDrivers, getAllUsers, getShifts, getFleetEvents,
   getSession, getCurrentUserProfile, getNotifications, signOut,
-} from './db.js?v=71e7af26';
-import { icon } from './icons.js?v=71e7af26';
-import { deriveDeviceIncidents, timeAgo, shortTime } from './events.js?v=71e7af26';
+} from './db.js?v=b10ec488';
+import { icon } from './icons.js?v=b10ec488';
+import { deriveDeviceIncidents, timeAgo, shortTime } from './events.js?v=b10ec488';
 
 /* ── SESIÓN / LOGOUT ── */
 window.doLogout = async function() {
@@ -588,10 +588,10 @@ function renderIncidents(list, deviceList = []) {
         </div>
         <div class="inc-route">
           <svg viewBox="0 0 24 24"><path d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4z"/></svg>
-          ${route} · ${veh}
+          ${escapeHtml(route)} · ${escapeHtml(veh)}
         </div>
         <div class="inc-section-label">Motivo</div>
-        <div class="inc-motivo">${reason}</div>
+        <div class="inc-motivo">${escapeHtml(reason)}</div>
       </div>
       <div class="inc-right">
         <div class="inc-date">${formatDate(i.scheduled_date)}</div>
@@ -683,7 +683,7 @@ let _catalogs = { routes: [], drivers: [], shifts: [] };
 
 function fillSelect(id, items, labelFor) {
   $(id).innerHTML = items.length
-    ? items.map(item => `<option value="${item.id}">${labelFor(item)}</option>`).join('')
+    ? items.map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(labelFor(item))}</option>`).join('')
     : '<option value="">— sin registros —</option>';
 }
 
@@ -796,7 +796,7 @@ function renderVehicles(list) {
     <div class="vcard">
       <div class="vcard-head">
         <div class="vavatar"><svg viewBox="0 0 24 24"><path d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4z"/></svg></div>
-        <div><div class="vid">${v.economic_number}</div><div class="vruta">${v.plates||'—'}</div></div>
+        <div><div class="vid">${escapeHtml(v.economic_number)}</div><div class="vruta">${escapeHtml(v.plates||'—')}</div></div>
         <div class="vdot dot-${v.status==='active'?'green':v.status==='maintenance'?'red':'gray'}"></div>
       </div>
       <div class="bar-row">
