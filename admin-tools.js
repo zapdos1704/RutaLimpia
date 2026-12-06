@@ -10,18 +10,18 @@
 
 import {
   getDumpSites, saveDumpSite, deleteDumpSite, getPickupSchedules, savePickupSchedule, deletePickupSchedule, getRoutes,
-} from './db.js?v=21843379';
-import { icon } from './icons.js?v=21843379';
-import { escapeHtml } from './fleet-ui.js?v=21843379';
-import { friendlyDbError } from './db-errors.js?v=21843379';
+} from './db.js?v=52137012';
+import { icon } from './icons.js?v=52137012';
+import { escapeHtml } from './fleet-ui.js?v=52137012';
+import { friendlyDbError } from './db-errors.js?v=52137012';
 import {
   RADIUS_DEFAULT, RADIUS_MAX, RADIUS_MIN, buildSavePayload, circleRing, describeSite, ringAreaM2, shapeOf,
   siteCenter, siteRing, sitesToFeatureCollection,
-} from './dump-sites.js?v=21843379';
+} from './dump-sites.js?v=52137012';
 import {
   DAY_LABEL, GENERAL, WASTE_LABEL, buildSchedulePayload, countByRoute, describeSchedule, schedulesFor,
-} from './schedules.js?v=21843379';
-import { closeRing } from './geo.js?v=21843379';
+} from './schedules.js?v=52137012';
+import { closeRing } from './geo.js?v=52137012';
 
 const toast = (msg, type = 'info') => window.showToast?.(msg, type);
 

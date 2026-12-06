@@ -6,12 +6,12 @@
 
 /**
  * La IA no se pudo usar. `kind` dice por qué, para que la pantalla (y el reintento automático) actúen distinto:
- *   apagada  la PC del servicio está apagada, sin internet o Docker no corre   (se reintenta una vez)
+ *   apagada  la IA del servidor no responde (reiniciándose o caída)           (se reintenta una vez)
  *   red      este navegador no llegó al servicio                                (se reintenta una vez)
  *   sesion   no se pudo verificar la sesión con el servidor                     (se reintenta una vez)
  *   lenta    la IA tardó demasiado y el servicio cortó la espera                (no se reintenta: pediría lo mismo)
  *   falla    la IA respondió con un error interno                               (no se reintenta)
- *   config   el puente de la IA está mal configurado (lo arregla el administrador)
+ *   config   la conexión del servidor con la IA está mal configurada (lo arregla el administrador)
  */
 export class AiUnavailableError extends Error {
   constructor(message, kind, status = null) {
@@ -26,7 +26,7 @@ export class AiUnavailableError extends Error {
 export const AI_CLIENT_TIMEOUT_MS = 60_000;
 /** Si la falla llega antes de esto no fue una espera larga: el servicio no estaba (p. ej. el túnel se estaba re-registrando). */
 export const FAST_FAIL_MS = 40_000;
-/** El túnel de la PC se vuelve a registrar cada 3 min y tarda unos segundos: se espera antes de reintentar. */
+/** Si la IA se está reiniciando tarda unos segundos en volver: se espera antes de reintentar. */
 export const AI_RETRY_WAIT_MS = 6_000;
 export const AI_MAX_ATTEMPTS = 2;
 
@@ -40,15 +40,16 @@ export function describeAiFailure({ status = null, code = null, detail = '', ela
   if (status === 403) return new AiUnavailableError('Tu cuenta no tiene permiso para usar la IA de rutas.', 'config', 403);
   if (status === 503) {
     if (code === 'auth_unavailable') return new AiUnavailableError('No se pudo verificar tu sesión con el servidor. Inténtalo de nuevo en un momento.', 'sesion', 503);
-    if (code === 'session_auth_not_configured' || code === 'configuration_incomplete' || code === 'origin_not_verified' || code === 'bridge_unavailable') {
-      return new AiUnavailableError('El puente de la IA no está configurado bien. Avisa al administrador.', 'config', 503);
+    if (code === 'ai_not_configured' || code === 'upstream_rejected_key' || code === 'upstream_redirect'
+      || code === 'session_auth_not_configured' || code === 'configuration_incomplete' || code === 'origin_not_verified' || code === 'bridge_unavailable') {
+      return new AiUnavailableError('La conexión del servidor con la IA no está configurada bien. Avisa al administrador.', 'config', 503);
     }
     if (code === 'upstream_unavailable') {
       return new AiUnavailableError('La IA falló al calcular esta zona. Vuelve a intentarlo; si se repite, prueba con una zona más pequeña o avisa al administrador.', 'falla', 503);
     }
-    // «pc_offline» también es lo que responde el puente cuando la IA se pasa de 55 s: por el tiempo transcurrido se sabe cuál fue.
+    // «ai_offline» también es lo que responde el servidor cuando la IA se pasa de 55 s: por el tiempo transcurrido se sabe cuál fue.
     if (elapsedMs >= FAST_FAIL_MS) return new AiUnavailableError(SLOW_MESSAGE, 'lenta', 503);
-    return new AiUnavailableError('La IA no responde: la PC del servicio está apagada, sin internet o Docker no está corriendo. Enciéndela y vuelve a intentar.', 'apagada', 503);
+    return new AiUnavailableError('La IA del servidor no responde en este momento. Vuelve a intentar en un minuto; si sigue igual, avisa al administrador.', 'apagada', 503);
   }
   if (status === 422) return new AiUnavailableError(detail || 'La IA no pudo trazar una ruta con esos datos.', 'falla', 422);
   return new AiUnavailableError(`El servicio de IA respondió ${status}. ${detail}`.trim(), 'falla', status);

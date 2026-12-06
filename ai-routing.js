@@ -20,14 +20,15 @@
 const LS_AI_ENDPOINT   = 'rl_ai_routing_endpoint';
 const LS_AI_KEY        = 'rl_ai_routing_key';
 const LS_OVERPASS       = 'rl_overpass_endpoint';
-import { bridgeAuthHeaders } from './bridge-auth.js?v=21843379';
-import { AiUnavailableError, describeAiFailure, fetchWithRecovery, withTimeout } from './ai-recovery.js?v=21843379';
-export { AiUnavailableError, describeAiFailure, AI_CLIENT_TIMEOUT_MS, AI_RETRY_WAIT_MS } from './ai-recovery.js?v=21843379';
+import { bridgeAuthHeaders } from './bridge-auth.js?v=52137012';
+import { AiUnavailableError, describeAiFailure, fetchWithRecovery, withTimeout } from './ai-recovery.js?v=52137012';
+export { AiUnavailableError, describeAiFailure, AI_CLIENT_TIMEOUT_MS, AI_RETRY_WAIT_MS } from './ai-recovery.js?v=52137012';
 
-/* Puente estable (Cloudflare Worker) hacia la IA que corre en la PC. No es un
-   secreto: la clave de acceso NO va en el código, se captura una vez y queda
-   guardada en este navegador. */
-export const DEFAULT_AI_ENDPOINT = 'https://rutalimpia-ai-proxy.edgarcharmandercr04.workers.dev/ai/route';
+/* La IA de rutas se pide al servidor de RutaLimpia: valida la sesión y el municipio
+   y pone por su cuenta la clave de la IA, que vive en el mismo servidor. */
+export const DEFAULT_AI_ENDPOINT = 'https://api.rutalimpia.online/api/v1/ai/route';
+/* Direcciones del antiguo puente de Cloudflare que algún navegador pudo dejar guardadas: ya no existen. */
+export const isRetiredBridge = v => /rutalimpia-ai-proxy\.[a-z0-9-]+\.workers\.dev/i.test(v || '');
 
 export const DEFAULT_OVERPASS = 'https://overpass-api.de/api/interpreter';
 /* El proyecto ya tiene un Overpass propio (mapOverPass/docker-compose.yaml)
@@ -37,13 +38,13 @@ export const LOCAL_OVERPASS   = 'http://localhost:12345/api/interpreter';
 const read  = (k, fallback = '') => { try { return localStorage.getItem(k) ?? fallback; } catch { return fallback; } };
 const write = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch { /* modo privado */ } };
 
-export const getAiEndpoint  = () => read(LS_AI_ENDPOINT) || DEFAULT_AI_ENDPOINT;
+export const getAiEndpoint  = () => { const v = read(LS_AI_ENDPOINT); return v && !isRetiredBridge(v) ? v : DEFAULT_AI_ENDPOINT; };
 export const setAiEndpoint  = v => write(LS_AI_ENDPOINT, (v || '').trim());
 export const getAiKey       = () => read(LS_AI_KEY);
 export const setAiKey       = v => write(LS_AI_KEY, (v || '').trim());
 export const getOverpass    = () => read(LS_OVERPASS) || DEFAULT_OVERPASS;
 export const setOverpass    = v => write(LS_OVERPASS, (v || '').trim());
-/* Con sesión iniciada el puente pone la clave por su cuenta: siempre está lista. */
+/* Con sesión iniciada el servidor pone la clave por su cuenta: siempre está lista. */
 export const isAiConfigured = () => !!getAiEndpoint();
 
 /* ── Geometría ── */
@@ -170,18 +171,26 @@ export class AiNotConfiguredError extends Error {
 }
 
 /**
- * ¿Está viva la IA? Consulta /health del servicio (público, sin sesión). Sirve para decir la causa exacta cuando algo falla.
+ * ¿Está viva la IA? Consulta la salud del servicio (en el servidor de RutaLimpia pide sesión). Sirve para decir la causa exacta cuando algo falla.
  * @returns {{ok:boolean, kind:string, message:string, version?:string, dem?:boolean, learned?:string}}
  */
+/** …/api/v1/ai/route → …/api/v1/ai/health (servidor de RutaLimpia); cualquier otro servicio: /health en su raíz. */
+export function aiHealthUrl(endpoint) {
+  const u = new URL(endpoint);
+  u.pathname = /\/ai\/route\/?$/.test(u.pathname) && u.pathname !== '/ai/route' ? u.pathname.replace(/\/ai\/route\/?$/, '/ai/health') : '/health';
+  u.search = '';
+  return u.toString();
+}
+
 export async function checkAiHealth({ signal } = {}) {
   const endpoint = getAiEndpoint();
   if (!endpoint) return { ok: false, kind: 'config', message: 'La IA todavía no está conectada.' };
   let url;
-  try { const u = new URL(endpoint); u.pathname = '/health'; u.search = ''; url = u.toString(); }
+  try { url = aiHealthUrl(endpoint); }
   catch { return { ok: false, kind: 'config', message: 'La dirección del servicio de IA no es válida.' }; }
   const guard = withTimeout(signal, 8000);
   try {
-    const res = await fetch(url, { signal: guard.signal, cache: 'no-store' });
+    const res = await fetch(url, { signal: guard.signal, cache: 'no-store', headers: await bridgeAuthHeaders(url) });
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
       const e = describeAiFailure({ status: res.status, code: body?.error, elapsedMs: 0 });

@@ -8,17 +8,17 @@
    función save_route_plan, que exige una sesión Supabase autenticada).
 ══════════════════════════════════════════════════════ */
 
-import { sb } from './db.js?v=21843379';
-import { getOsrmEndpoint } from './trail.js?v=21843379';
-import { bridgeAuthHeaders } from './bridge-auth.js?v=21843379';
+import { sb } from './db.js?v=52137012';
+import { getOsrmEndpoint } from './trail.js?v=52137012';
+import { bridgeAuthHeaders } from './bridge-auth.js?v=52137012';
 
 const PUBLIC_OSRM = /router\.project-osrm\.org/i;
 const REQUEST_TIMEOUT_MS = 20_000;
 
 /* La geometría vive en geo.js (sin dependencias, probada en Node); se reexporta
    aquí para no cambiar los imports existentes. */
-import { haversineM, pointInRing, distanceToRingM, polylineLengthM, alongLine, closeRing, ringAreaKm2, ringCentroid, ringSelfIntersects, insideRatio } from './geo.js?v=21843379';
-export * from './geo.js?v=21843379';
+import { haversineM, pointInRing, distanceToRingM, polylineLengthM, alongLine, closeRing, ringAreaKm2, ringCentroid, ringSelfIntersects, insideRatio } from './geo.js?v=52137012';
+export * from './geo.js?v=52137012';
 
 /* ── OSRM ──────────────────────────────────────────── */
 
@@ -30,13 +30,13 @@ async function osrm(path) {
     const res = await fetch(`${endpoint}${path}`, { signal: controller.signal, headers: await bridgeAuthHeaders(endpoint) });
     if (res.status === 401) throw new Error('El servidor de rutas no reconoció tu sesión. Cierra sesión y vuelve a entrar.');
     if (res.status === 403) throw new Error('Tu cuenta no tiene permiso para usar el servidor de rutas.');
-    if (!res.ok) throw new Error(`El servidor de rutas respondió ${res.status}. Revisa que la PC con OSRM esté encendida.`);
+    if (!res.ok) throw new Error(`El servidor de rutas respondió ${res.status}. Vuelve a intentar en un minuto.`);
     const data = await res.json();
     if (data.code !== 'Ok') throw new Error(data.message || `OSRM respondió ${data.code}`);
     return data;
   } catch (err) {
     if (err.name === 'AbortError') throw new Error('OSRM agotó el tiempo de espera');
-    if (err instanceof TypeError) throw new Error('No se pudo contactar al servidor de rutas: revisa que la PC con OSRM esté encendida y que este sitio esté autorizado en el puente.');
+    if (err instanceof TypeError) throw new Error('No se pudo contactar al servidor de rutas. Revisa tu internet y vuelve a intentar.');
     throw err;
   } finally {
     clearTimeout(timer);

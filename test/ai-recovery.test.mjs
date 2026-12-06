@@ -7,14 +7,14 @@ const opciones = { retryWaitMs: 5, timeoutMs: 1000 };
 
 /* ── qué le decimos a la persona ── */
 
-test('«pc_offline» rápido = la PC del servicio no está (apagada, sin internet o sin Docker)', () => {
-  const e = describeAiFailure({ status: 503, code: 'pc_offline', elapsedMs: 800 });
+test('«ai_offline» rápido = la IA del servidor no responde', () => {
+  const e = describeAiFailure({ status: 503, code: 'ai_offline', elapsedMs: 800 });
   assert.equal(e.kind, 'apagada');
-  assert.match(e.message, /PC del servicio/);
+  assert.match(e.message, /IA del servidor no responde/);
 });
 
-test('«pc_offline» después de esperar ~55 s NO es una PC apagada: es que la IA tardó demasiado', () => {
-  const e = describeAiFailure({ status: 503, code: 'pc_offline', elapsedMs: 55_200 });
+test('«ai_offline» después de esperar ~55 s NO es una IA caída: es que tardó demasiado', () => {
+  const e = describeAiFailure({ status: 503, code: 'ai_offline', elapsedMs: 55_200 });
   assert.equal(e.kind, 'lenta');
   assert.match(e.message, /tardó demasiado/);
   assert.doesNotMatch(e.message, /apagada/);
@@ -41,7 +41,7 @@ test('cada causa tiene su mensaje y su tipo', () => {
 test('si a la primera el servicio no estaba y a la segunda sí, la persona ni se entera (solo ve «Reconectando…»)', async () => {
   const llamadas = [];
   const avisos = [];
-  const res = await fetchWithRecovery(async () => { llamadas.push(1); return llamadas.length === 1 ? respuesta(503, { error: 'pc_offline' }) : respuesta(200, {}); }, { ...opciones, onStatus: m => avisos.push(m) });
+  const res = await fetchWithRecovery(async () => { llamadas.push(1); return llamadas.length === 1 ? respuesta(503, { error: 'ai_offline' }) : respuesta(200, {}); }, { ...opciones, onStatus: m => avisos.push(m) });
   assert.equal(res.status, 200);
   assert.equal(llamadas.length, 2);
   assert.deepEqual(avisos, ['Reconectando con la IA…']);
@@ -49,7 +49,7 @@ test('si a la primera el servicio no estaba y a la segunda sí, la persona ni se
 
 test('si sigue sin estar, se rinde tras un solo reintento con la causa clara', async () => {
   let llamadas = 0;
-  await assert.rejects(fetchWithRecovery(async () => { llamadas++; return respuesta(503, { error: 'pc_offline' }); }, opciones), e => e.kind === 'apagada');
+  await assert.rejects(fetchWithRecovery(async () => { llamadas++; return respuesta(503, { error: 'ai_offline' }); }, opciones), e => e.kind === 'apagada');
   assert.equal(llamadas, 2);
 });
 
@@ -84,7 +84,14 @@ test('si la persona cancela, se relanza la cancelación tal cual (no es una fall
 
 test('cancelar mientras espera el reintento también corta', async () => {
   const c = new AbortController();
-  const p = fetchWithRecovery(async () => respuesta(503, { error: 'pc_offline' }), { ...opciones, retryWaitMs: 500, signal: c.signal });
+  const p = fetchWithRecovery(async () => respuesta(503, { error: 'ai_offline' }), { ...opciones, retryWaitMs: 500, signal: c.signal });
   setTimeout(() => c.abort(new DOMException('cancelado', 'AbortError')), 20);
   await assert.rejects(p, e => e.name === 'AbortError');
+});
+
+test('mala configuración del servidor con la IA se avisa al administrador', () => {
+  for (const code of ['ai_not_configured', 'upstream_rejected_key', 'upstream_redirect']) {
+    const e = describeAiFailure({ status: 503, code, elapsedMs: 100 });
+    assert.equal(e.kind, 'config');
+  }
 });

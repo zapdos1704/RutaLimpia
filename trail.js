@@ -114,13 +114,15 @@ export function cleanTrail(points, options = {}) {
    apuntar a un OSRM propio cuando exista.
 ══════════════════════════════════════ */
 
-import { bridgeAuthHeaders } from './bridge-auth.js?v=21843379';
+import { bridgeAuthHeaders } from './bridge-auth.js?v=52137012';
 
 const LS_OSRM = 'rl_osrm_endpoint';
-export const DEFAULT_OSRM = 'https://rutalimpia-ai-proxy.edgarcharmandercr04.workers.dev/osrm';
+/* El servidor de calles (OSRM) se pide al servidor de RutaLimpia, con la sesión de quien entró. */
+export const DEFAULT_OSRM = 'https://api.rutalimpia.online/api/v1/ai/osrm';
+const RETIRED_BRIDGE = /rutalimpia-ai-proxy\.[a-z0-9-]+\.workers\.dev/i;
 
 export const getOsrmEndpoint = () => {
-  try { return localStorage.getItem(LS_OSRM) || DEFAULT_OSRM; } catch { return DEFAULT_OSRM; }
+  try { const v = localStorage.getItem(LS_OSRM); return v && !RETIRED_BRIDGE.test(v) ? v : DEFAULT_OSRM; } catch { return DEFAULT_OSRM; }
 };
 export const setOsrmEndpoint = v => {
   try { const t = (v || '').trim(); t ? localStorage.setItem(LS_OSRM, t) : localStorage.removeItem(LS_OSRM); } catch {}
