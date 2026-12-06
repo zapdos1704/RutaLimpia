@@ -1,7 +1,7 @@
-import { sb } from './panel-client.js?v=b10ec488';
+import { sb } from './panel-client.js?v=21843379';
 export { sb };
-import { deriveDeviceIncidents, timeAgo } from './events.js?v=b10ec488';
-import { localDate, mergeRows, periodRange } from './service-stats.js?v=b10ec488';
+import { deriveDeviceIncidents, timeAgo } from './events.js?v=21843379';
+import { localDate, mergeRows, periodRange } from './service-stats.js?v=21843379';
 
 
 /* Si dos partes de la página piden lo mismo a la vez (p. ej. la carga inicial y el
@@ -775,6 +775,33 @@ export async function insertCampaign(form) {
   const { data, error } = await withTimeout(sb.from('campaigns').insert([form]).select());
   if (error) throw error;
   return data;
+}
+
+/* ── Cartel de campaña (bucket público campaign-images, carpeta del municipio) ── */
+const CAMPAIGN_IMAGE_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+export const CAMPAIGN_IMAGE_MAX = 5_000_000;
+
+export function campaignImageUrl(path) {
+  return path ? sb.storage.from('campaign-images').getPublicUrl(path).data.publicUrl : null;
+}
+
+/** Sube el cartel y devuelve su ruta («<municipio>/<archivo>»). La base solo deja subir a la carpeta propia. */
+export async function uploadCampaignImage(city, file) {
+  const ext = CAMPAIGN_IMAGE_TYPES[file?.type];
+  if (!ext) throw new Error('El cartel debe ser una imagen JPG, PNG o WebP');
+  if (file.size > CAMPAIGN_IMAGE_MAX) throw new Error('El cartel pesa más de 5 MB');
+  if (!/^[a-z0-9-]{2,40}$/.test(city || '')) throw new Error('No se pudo saber tu municipio');
+  const path = `${city}/${crypto.randomUUID()}.${ext}`;
+  const { error } = await withTimeout(sb.storage.from('campaign-images').upload(path, file, { contentType: file.type, upsert: false }));
+  if (error) throw error;
+  return path;
+}
+
+/** Borra un cartel que ya no se usa. Si falla no pasa nada grave: solo queda un archivo huérfano. */
+export async function removeCampaignImage(path) {
+  if (!path) return;
+  const { error } = await withTimeout(sb.storage.from('campaign-images').remove([path]));
+  if (error) console.warn('[campaign-image]', error.message);
 }
 
 /* ── Editar o eliminar una campaña (la base solo lo permite al administrador municipal) ── */

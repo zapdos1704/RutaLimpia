@@ -8,7 +8,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>RutaLimpia — Campañas</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap"/>
-<link rel="stylesheet" href="shared.css?v=b10ec488"/>
+<link rel="stylesheet" href="shared.css?v=21843379"/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css"/>
 <style>
 /* ── Específico de Campañas ── */
 .main {
@@ -150,7 +151,7 @@
   background: var(--bg-surface);
   border: 1px solid var(--border-md);
   border-radius: var(--radius);
-  width: 100%; max-width: 480px;
+  width: 100%; max-width: 560px;
   max-height: 90vh;
   overflow-y: auto;
   transform: translateY(20px);
@@ -191,6 +192,19 @@
 .form-select option { background: var(--bg-surface); }
 
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.form-hint { font-size: 11px; color: var(--text-2); }
+.camp-map { height: 200px; border-radius: var(--radius-sm); border: 1px solid var(--border-md); overflow: hidden; }
+.camp-map-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.link-btn { background: none; border: 0; color: var(--green); font: inherit; font-size: 12px; cursor: pointer; padding: 0; }
+.link-btn[hidden] { display: none; }
+.scope-opts { display: flex; gap: 16px; font-size: 13px; color: var(--text-1); }
+.scope-opts label, .check-line { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.check-line { font-size: 13px; color: var(--text-1); }
+.route-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-height: 140px; overflow-y: auto; padding: 8px; background: var(--bg-raised); border: 1px solid var(--border-md); border-radius: var(--radius-sm); font-size: 12px; color: var(--text-1); }
+.route-list[hidden] { display: none; }
+.camp-img-preview { width: 100%; max-height: 220px; object-fit: contain; border-radius: var(--radius-sm); border: 1px solid var(--border-md); background: var(--bg-raised); }
+.camp-img-preview[hidden] { display: none; }
+.detail-img { width: 100%; max-height: 260px; object-fit: contain; border-radius: var(--radius-sm); margin-bottom: 12px; background: var(--bg-raised); }
 
 .modal-footer {
   padding: 14px 20px 18px;
@@ -241,18 +255,19 @@
   .form-row    { grid-template-columns: 1fr; }
 }
 </style>
-<link rel="stylesheet" href="mobile.css?v=b10ec488"/>
+<link rel="stylesheet" href="mobile.css?v=21843379"/>
 <!-- rl-hints:start -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin/>
 <link rel="preconnect" href="https://psbxfrwcubgwmycztiqu.supabase.co" crossorigin/>
+<link rel="preconnect" href="https://api.maptiler.com" crossorigin/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link rel="modulepreload" href="icons.js?v=b10ec488"/>
-<link rel="modulepreload" href="db.js?v=b10ec488"/>
-<link rel="modulepreload" href="panel-client.js?v=b10ec488"/>
-<link rel="modulepreload" href="events.js?v=b10ec488"/>
-<link rel="modulepreload" href="service-stats.js?v=b10ec488"/>
-<link rel="modulepreload" href="html-text.js?v=b10ec488"/>
+<link rel="modulepreload" href="icons.js?v=21843379"/>
+<link rel="modulepreload" href="db.js?v=21843379"/>
+<link rel="modulepreload" href="panel-client.js?v=21843379"/>
+<link rel="modulepreload" href="events.js?v=21843379"/>
+<link rel="modulepreload" href="service-stats.js?v=21843379"/>
+<link rel="modulepreload" href="html-text.js?v=21843379"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/+esm"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/functions-js@2.116.0/+esm"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/realtime-js@2.116.0/+esm"/>
@@ -262,6 +277,7 @@
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/tslib@2.8.1/+esm"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/phoenix@0.4.5/+esm"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/iceberg-js@0.8.1/+esm"/>
+<link rel="preload" as="fetch" href="https://api.maptiler.com/maps/019ce0a5-32b2-7581-b623-7e96b2b2898e/style.json?key=Gunxj5fPn1CLzgDqQOZb" crossorigin/>
 <!-- rl-hints:end -->
 </head>
 <body>
@@ -371,9 +387,53 @@
           <input class="form-input" type="date" id="camp-end"/>
         </div>
       </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label class="form-label" for="camp-start-time">Hora inicio</label>
+          <input class="form-input" type="time" id="camp-start-time"/>
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="camp-end-time">Hora fin</label>
+          <input class="form-input" type="time" id="camp-end-time"/>
+        </div>
+      </div>
       <div class="form-field">
-        <label class="form-label">Notas</label>
-        <input class="form-input" type="text" id="camp-notes" placeholder="Ej. Lun – Vie, 08:00 – 18:00"/>
+        <label class="form-label" for="camp-place">Lugar</label>
+        <input class="form-input" type="text" id="camp-place" maxlength="200" placeholder="Ej. Plaza principal, frente a la presidencia"/>
+        <div class="camp-map" id="camp-map" role="application" aria-label="Mapa para marcar el lugar de la campaña"></div>
+        <div class="camp-map-actions">
+          <span class="form-hint" id="camp-point-hint">Toca el mapa para marcar el punto (opcional). Los vecinos verán «Cómo llegar».</span>
+          <button type="button" class="link-btn" id="camp-point-clear" hidden onclick="clearCampaignPoint()">Quitar punto</button>
+        </div>
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="camp-image">Cartel (opcional)</label>
+        <img class="camp-img-preview" id="camp-image-preview" alt="Vista previa del cartel" hidden/>
+        <input class="form-input" type="file" id="camp-image" accept="image/jpeg,image/png,image/webp" onchange="pickCampaignImage(this)"/>
+        <div class="camp-map-actions">
+          <span class="form-hint">JPG, PNG o WebP de hasta 5 MB. Los vecinos lo verán en la app.</span>
+          <button type="button" class="link-btn" id="camp-image-clear" hidden onclick="clearCampaignImage()">Quitar cartel</button>
+        </div>
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="camp-items">Qué se recibe</label>
+        <input class="form-input" type="text" id="camp-items" maxlength="300" placeholder="Ej. Muebles, colchones, electrodomésticos"/>
+      </div>
+      <div class="form-field">
+        <span class="form-label">¿Quién la ve en la app?</span>
+        <div class="scope-opts">
+          <label><input type="radio" name="camp-scope" value="city" checked onchange="toggleScope()"/> Toda la población</label>
+          <label><input type="radio" name="camp-scope" value="routes" onchange="toggleScope()"/> Solo ciertas rutas</label>
+        </div>
+        <div class="route-list" id="camp-routes" hidden></div>
+      </div>
+      <div class="form-field">
+        <label class="check-line"><input type="checkbox" id="camp-notify" checked/> Avisar a los vecinos al publicarla (y un día antes)</label>
+        <span class="form-hint">Se avisa cuando la campaña está Planificada o Activa, entre 7:00 y 22:00.</span>
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="camp-notes">Notas internas</label>
+        <input class="form-input" type="text" id="camp-notes" placeholder="Solo para el municipio; no se muestra en la app"/>
       </div>
       <div class="form-field">
         <label class="form-label">Estado</label>
@@ -394,12 +454,13 @@
 
 <script type="module" id="rl-icons-bridge">
   /* Publica window.rlIcon antes de que shared.js pinte nada. */
-  import './icons.js?v=b10ec488';
+  import './icons.js?v=21843379';
 </script>
-<script src="shared.js?v=b10ec488"></script>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="shared.js?v=21843379"></script>
 <script type="module">
-import { getCampaigns, getVehicles, getTelemetry, insertCampaign, updateCampaign, deleteCampaign, getSession, getCurrentUserProfile, getNotifications, signOut } from './db.js?v=b10ec488';
-import { escapeHtml } from './html-text.js?v=b10ec488';
+import { getCampaigns, getVehicles, getTelemetry, insertCampaign, updateCampaign, deleteCampaign, getSession, getCurrentUserProfile, getNotifications, signOut, getRoutes, uploadCampaignImage, removeCampaignImage, campaignImageUrl, CAMPAIGN_IMAGE_MAX } from './db.js?v=21843379';
+import { escapeHtml } from './html-text.js?v=21843379';
 
 /* ── SESIÓN / LOGOUT ── */
 window.doLogout = async function() {
@@ -485,6 +546,7 @@ window.showCampaignDetail = function(id) {
       ${statusBadge[c.status] || `<span class="badge badge-gray">${escapeHtml(c.status)}</span>`}
       <div class="detail-type">${escapeHtml(typeLabel[c.campaign_type] || c.campaign_type)}</div>
     </div>
+    ${c.image_path ? `<img class="detail-img" src="${escapeHtml(campaignImageUrl(c.image_path))}" alt="Cartel de la campaña"/>` : ''}
     <p class="detail-desc">${escapeHtml(c.description || 'Esta campaña no tiene descripción registrada.')}</p>
     <div class="detail-grid">
       ${detailRow('Inicio', formatDate(c.start_date))}
@@ -493,6 +555,11 @@ window.showCampaignDetail = function(id) {
       ${detailRow('Estado', c.status === 'active' && remaining !== null
           ? (remaining >= 0 ? `Faltan ${remaining} día${remaining === 1 ? '' : 's'}` : 'Fecha de cierre vencida')
           : escapeHtml(statusText[c.status] || c.status))}
+      ${detailRow('Horario', c.start_time ? escapeHtml(c.start_time.slice(0, 5) + (c.end_time ? ' – ' + c.end_time.slice(0, 5) : '')) : '—')}
+      ${detailRow('Lugar', c.location_text ? escapeHtml(c.location_text) : (c.location_lat != null ? 'Punto en el mapa' : '—'))}
+      ${detailRow('Se recibe', c.accepted_items ? escapeHtml(c.accepted_items) : '—')}
+      ${detailRow('La ven', c.route_ids?.length ? escapeHtml(c.route_ids.map(id => _routes.find(r => r.id === id)?.name || 'Ruta').join(', ')) : 'Toda la población')}
+      ${detailRow('Aviso a vecinos', c.notify_on_publish === false ? 'No' : (c.notified_at ? 'Enviado' : 'Pendiente'))}
       ${detailRow('Registrada', c.created_at ? formatDate(c.created_at.slice(0, 10)) : '—')}
     </div>
     ${c.notes ? `<div class="detail-notes"><b>Notas:</b> ${escapeHtml(c.notes)}</div>` : ''}`;
@@ -517,6 +584,7 @@ window.deleteCurrentCampaign = async function(btn) {
   btn.disabled = true;
   try {
     await deleteCampaign(c.id);
+    await removeCampaignImage(c.image_path);
     window.closeDetail();
     showToast('Campaña eliminada', 'success');
     await loadData();
@@ -546,8 +614,98 @@ window.openModal = function(c = null) {
   $('camp-start').value = c?.start_date || new Date().toISOString().slice(0, 10);
   $('camp-type').value = c?.campaign_type || 'neighborhood_cleanup';
   $('camp-status').value = c?.status || 'planned';
+  $('camp-start-time').value = (c?.start_time || '').slice(0, 5);
+  $('camp-end-time').value = (c?.end_time || '').slice(0, 5);
+  $('camp-place').value = c?.location_text || '';
+  $('camp-items').value = c?.accepted_items || '';
+  $('camp-notify').checked = c ? c.notify_on_publish !== false : true;
+  const scoped = !!c?.route_ids?.length;
+  document.querySelector(`input[name="camp-scope"][value="${scoped ? 'routes' : 'city'}"]`).checked = true;
+  renderRouteChoices(c?.route_ids || []);
+  window.toggleScope();
+  setCampaignPoint(c?.location_lat != null ? { lat: c.location_lat, lng: c.location_lng } : null);
+  _imgSaved = c?.image_path || null; _imgFile = null; _imgRemoved = false;
+  $('camp-image').value = '';
+  showCampaignImage(campaignImageUrl(_imgSaved));
   $('modal-overlay').classList.add('open');
+  ensureCampaignMap();
   $('camp-name').focus();
+};
+
+/* ── Lugar en el mapa, alcance por rutas y cartel ── */
+const MAP_STYLE = 'https://api.maptiler.com/maps/019ce0a5-32b2-7581-b623-7e96b2b2898e/style.json?key=Gunxj5fPn1CLzgDqQOZb';
+const DEFAULT_CENTER = [-102.7239, 20.0573]; // Sahuayo
+let _routes = [];
+let _city = null;
+let _campMap = null, _campMarker = null, _campPoint = null;
+let _imgSaved = null, _imgFile = null, _imgRemoved = false;
+
+function routeCenter() {
+  for (const r of _routes) {
+    const c = r.geometry?.coordinates;
+    if (Array.isArray(c) && c.length && Array.isArray(c[0])) return c[Math.floor(c.length / 2)];
+  }
+  return DEFAULT_CENTER;
+}
+function ensureCampaignMap() {
+  if (!window.maplibregl) return;
+  if (_campMap) {
+    setTimeout(() => { _campMap.resize(); if (_campPoint) _campMap.jumpTo({ center: [_campPoint.lng, _campPoint.lat], zoom: 15 }); }, 50);
+    return;
+  }
+  _campMap = new maplibregl.Map({
+    container: 'camp-map', style: MAP_STYLE,
+    center: _campPoint ? [_campPoint.lng, _campPoint.lat] : routeCenter(), zoom: _campPoint ? 15 : 13,
+  });
+  _campMap.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+  _campMap.on('click', e => setCampaignPoint({ lat: +e.lngLat.lat.toFixed(6), lng: +e.lngLat.lng.toFixed(6) }));
+  setTimeout(() => _campMap.resize(), 50);
+  if (_campPoint) setCampaignPoint(_campPoint);
+}
+function setCampaignPoint(p) {
+  _campPoint = p;
+  $('camp-point-clear').hidden = !p;
+  $('camp-point-hint').textContent = p
+    ? `Punto marcado (${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}). Los vecinos verán «Cómo llegar».`
+    : 'Toca el mapa para marcar el punto (opcional). Los vecinos verán «Cómo llegar».';
+  if (!_campMap || !window.maplibregl) return;
+  if (!p) { _campMarker?.remove(); _campMarker = null; return; }
+  if (!_campMarker) _campMarker = new maplibregl.Marker({ color: '#22c55e' });
+  _campMarker.setLngLat([p.lng, p.lat]).addTo(_campMap);
+}
+window.clearCampaignPoint = () => setCampaignPoint(null);
+
+function renderRouteChoices(selected) {
+  const active = _routes.filter(r => r.is_active !== false);
+  $('camp-routes').innerHTML = active.length
+    ? active.map(r => `<label class="check-line"><input type="checkbox" value="${escapeHtml(String(r.id))}" ${selected.includes(r.id) ? 'checked' : ''}/> ${escapeHtml(r.name || 'Ruta sin nombre')}</label>`).join('')
+    : '<span class="form-hint">No hay rutas activas.</span>';
+}
+window.toggleScope = function() {
+  $('camp-routes').hidden = document.querySelector('input[name="camp-scope"]:checked').value !== 'routes';
+};
+
+function showCampaignImage(url) {
+  const img = $('camp-image-preview');
+  if (img.dataset.blob) { URL.revokeObjectURL(img.dataset.blob); delete img.dataset.blob; }
+  img.hidden = !url;
+  if (url) img.src = url; else img.removeAttribute('src');
+  $('camp-image-clear').hidden = !url;
+}
+window.pickCampaignImage = function(input) {
+  const f = input.files?.[0];
+  if (!f) return;
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(f.type)) { showToast('El cartel debe ser JPG, PNG o WebP', 'warn'); input.value = ''; return; }
+  if (f.size > CAMPAIGN_IMAGE_MAX) { showToast('El cartel pesa más de 5 MB', 'warn'); input.value = ''; return; }
+  _imgFile = f; _imgRemoved = false;
+  const url = URL.createObjectURL(f);
+  showCampaignImage(url);
+  $('camp-image-preview').dataset.blob = url;
+};
+window.clearCampaignImage = function() {
+  _imgFile = null; _imgRemoved = true;
+  $('camp-image').value = '';
+  showCampaignImage(null);
 };
 window.closeModal = function() { $('modal-overlay').classList.remove('open'); };
 window.handleOverlayClick = function(e) { if (e.target === $('modal-overlay')) window.closeModal(); };
@@ -563,7 +721,14 @@ window.submitCampaign = async function(btn) {
   const originalText = btn.textContent;
   btn.textContent = 'Guardando…';
   const end = $('camp-end').value || null;
-  if (end && end < start) { showToast('La fecha de fin no puede ser antes del inicio', 'warn'); $('camp-end').focus(); btn.disabled = false; btn.textContent = originalText; return; }
+  const stop = (msg, el) => { showToast(msg, 'warn'); el?.focus(); btn.disabled = false; btn.textContent = originalText; };
+  if (end && end < start) return stop('La fecha de fin no puede ser antes del inicio', $('camp-end'));
+  const startTime = $('camp-start-time').value || null;
+  const endTime = $('camp-end-time').value || null;
+  if (startTime && endTime && endTime <= startTime && (!end || end === start)) return stop('La hora de fin debe ser después de la de inicio', $('camp-end-time'));
+  const scopeRoutes = document.querySelector('input[name="camp-scope"]:checked').value === 'routes';
+  const routeIds = [...document.querySelectorAll('#camp-routes input:checked')].map(i => i.value);
+  if (scopeRoutes && !routeIds.length) return stop('Elige al menos una ruta o cambia a «Toda la población»');
   try {
     const form = {
       name,
@@ -573,9 +738,31 @@ window.submitCampaign = async function(btn) {
       end_date:      end,
       notes:         $('camp-notes').value.trim() || null,
       status:        $('camp-status').value,
+      start_time:        startTime,
+      end_time:          endTime,
+      location_text:     $('camp-place').value.trim() || null,
+      location_lat:      _campPoint?.lat ?? null,
+      location_lng:      _campPoint?.lng ?? null,
+      accepted_items:    $('camp-items').value.trim() || null,
+      route_ids:         scopeRoutes ? routeIds : null,
+      notify_on_publish: $('camp-notify').checked,
     };
-    if (_editingId) await updateCampaign(_editingId, form);
-    else await insertCampaign(form);
+    // Cartel: se sube antes de guardar; el anterior se borra solo si la campaña se guardó bien.
+    let uploaded = null;
+    if (_imgFile) {
+      uploaded = await uploadCampaignImage(_city, _imgFile);
+      form.image_path = uploaded;
+    } else if (_imgRemoved) {
+      form.image_path = null;
+    }
+    try {
+      if (_editingId) await updateCampaign(_editingId, form);
+      else await insertCampaign(form);
+    } catch (e) {
+      if (uploaded) await removeCampaignImage(uploaded);
+      throw e;
+    }
+    if (_imgSaved && (uploaded || _imgRemoved)) await removeCampaignImage(_imgSaved);
     window.closeModal();
     showToast(_editingId ? 'Campaña actualizada' : 'Campaña creada correctamente', 'success');
     _editingId = null;
@@ -624,7 +811,8 @@ document.getElementById('search-input').addEventListener('input', function() {
 /* ── CARGA DE DATOS ── */
 async function loadData() {
   try {
-    const [camps, vehs, telem] = await Promise.all([getCampaigns(), getVehicles(), getTelemetry()]);
+    const [camps, vehs, telem, routes] = await Promise.all([getCampaigns(), getVehicles(), getTelemetry(), getRoutes()]);
+    _routes = routes;
     _campaigns = camps;
     _vehicles  = vehs.map(v => { const t = telem.find(r=>r.vehicle_id===v.id); return { ...v, _bat: t?(t.battery_pct??0):0 }; });
     renderCampaigns(_activeFilter === 'all' ? _campaigns : _campaigns.filter(c=>c.status===_activeFilter));
@@ -651,6 +839,7 @@ async function main() {
   initShared('Campañas');
   getCurrentUserProfile().then(p => {
     window.renderProfile?.(p);
+    _city = p?.city || null;
     const manage = !!p?.canManage;
     ['camp-new', 'camp-edit', 'camp-delete'].forEach(id => { $(id).hidden = !manage; });
   });
