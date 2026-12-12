@@ -1,0 +1,43 @@
+/* ══════════════════════════════════════════════════════
+   v2-legacy.css — las ventanas y formularios que ya existían, con el diseño nuevo
+   Las páginas conservan su HTML de ventanas (.modal-overlay con .open) y su
+   lógica; aquí solo cambia cómo se ven. Dentro del overlay la caja se llama
+   .dialog (la clase .modal es la ventana nueva del armazón).
+══════════════════════════════════════════════════════ */
+.modal-overlay { position: fixed; inset: 0; background: var(--scrim); z-index: 85; display: none; align-items: center; justify-content: center; padding: 16px; }
+.modal-overlay.open { display: flex; }
+.modal-overlay > .dialog { width: min(var(--w, 560px), 100%); max-height: calc(100vh - 32px); background: var(--surface); color: var(--ink-1); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow-float); display: flex; flex-direction: column; animation: rl-pop .18s var(--ease, ease); }
+@keyframes rl-pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.modal-header { display: flex; align-items: center; gap: 12px; padding: 18px 20px 14px; border-bottom: 1px solid var(--line); }
+.modal-title { font: 600 18px var(--font-display); display: flex; align-items: center; gap: 8px; letter-spacing: -.01em; }
+.modal-title .ic { width: 20px; height: 20px; fill: var(--brand); }
+.modal-close { margin-left: auto; width: 34px; height: 34px; border: 0; background: none; border-radius: 9px; color: var(--ink-3); cursor: pointer; display: grid; place-items: center; }
+.modal-close:hover { background: var(--hover); color: var(--ink-1); }
+.modal-close .ic { fill: currentColor; width: 18px; height: 18px; }
+.modal-body { padding: 18px 20px; overflow: auto; display: grid; gap: 14px; align-content: start; flex: 1; }
+.modal-footer { padding: 14px 20px; border-top: 1px solid var(--line); display: flex; gap: 10px; justify-content: flex-end; align-items: center; flex-wrap: wrap; }
+
+.form-field { display: grid; gap: 6px; min-width: 0; }
+.form-label { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.form-input, .form-select, .form-textarea { height: 40px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--surface); color: var(--ink-1); outline: none; width: 100%; font-size: 14px; font-family: inherit; }
+.form-textarea { height: auto; min-height: 80px; padding: 10px 12px; resize: vertical; }
+.form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+.form-input:disabled { background: var(--surface-2); color: var(--ink-3); }
+
+.btn-new, .btn-cancel, .btn-warn, .btn-destructive, .btn-primary, .btn-secondary { height: 38px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-1); font: 600 13px var(--font-ui); display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; white-space: nowrap; text-decoration: none; }
+.btn-cancel:hover, .btn-secondary:hover { background: var(--hover); }
+.btn-new, .btn-primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+.btn-new:hover, .btn-primary:hover { background: var(--brand-hover); }
+.btn-new svg, .btn-primary svg { fill: #fff; }
+.btn-warn { background: var(--warn-soft); border-color: transparent; color: var(--warn-ink); }
+.btn-warn .ic { fill: currentColor; }
+.btn-destructive { background: var(--crit); border-color: var(--crit); color: #fff; }
+.btn-destructive .ic { fill: #fff; }
+.btn-new:disabled, .btn-cancel:disabled, .btn-warn:disabled, .btn-destructive:disabled, .btn-primary:disabled { opacity: .5; cursor: not-allowed; }
+
+.empty-state { grid-column: 1 / -1; display: grid; justify-items: center; gap: 10px; padding: 48px 16px; color: var(--ink-3); text-align: center; }
+.empty-state .ic { width: 32px; height: 32px; fill: var(--ink-3); }
+.empty-icon { display: grid; place-items: center; }
+
+/* Solo lectura: quien no administra no ve los botones de cambiar. */
+body.rl-readonly [data-manage] { display: none !important; }

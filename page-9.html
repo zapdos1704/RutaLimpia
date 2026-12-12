@@ -1,357 +1,35 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es-MX">
 <head>
   <script>
     if (location.protocol === 'file:') location.replace('http://127.0.0.1:3000/page-9.html');
+    try { document.documentElement.dataset.theme = localStorage.getItem('rl_theme') === 'dark' ? 'dark' : 'light'; } catch (e) { document.documentElement.dataset.theme = 'light'; }
   </script>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>RutaLimpia — Camiones</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap"/>
-<link rel="stylesheet" href="shared.css?v=d8e44de2"/>
-<style>
-.main { flex: 1; overflow-y: auto; overflow-x: hidden; min-width: 0; }
-
-.page-inner { padding: 24px; display: flex; flex-direction: column; gap: 18px; }
-.page-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.page-title { font-size: 22px; font-weight: 800; }
-.page-sub   { font-size: 11px; color: var(--text-2); margin-top: 3px; }
-
-.btn-new {
-  padding: 9px 18px; background: var(--green); border: none; border-radius: var(--radius-sm);
-  color: #fff; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
-  display: flex; align-items: center; gap: 6px; transition: background var(--transition), transform .1s;
-}
-.btn-new:hover { background: #16a34a; }
-.btn-new:active { transform: scale(.97); }
-
-.stats-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-.stat-card {
-  background: var(--bg-surface); border: 1px solid var(--border);
-  border-radius: var(--radius); padding: 14px 16px; position: relative; overflow: hidden;
-}
-.stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; }
-.stat-card.green::before  { background: var(--green); }
-.stat-card.blue::before   { background: var(--blue); }
-.stat-card.yellow::before { background: var(--yellow); }
-.stat-card.purple::before { background: var(--purple); }
-.stat-label { font-size: 10px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .4px; margin-bottom: 6px; }
-.stat-value { font-size: 24px; font-weight: 800; }
-
-/* ── Tarjeta de camión ── */
-.truck-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
-
-.truck-card {
-  background: var(--bg-surface); border: 1px solid var(--border);
-  border-left: 3px solid var(--green); border-radius: var(--radius);
-  padding: 18px; display: flex; flex-direction: column; gap: 14px;
-  transition: border-color var(--transition), transform var(--transition);
-}
-.truck-card:hover { border-color: var(--border-md); transform: translateY(-2px); box-shadow: 0 10px 28px rgba(0,0,0,.35); }
-.truck-card.maintenance {
-  border-left-color: var(--red);
-  background: linear-gradient(180deg, rgba(239,68,68,.07), transparent 120px), var(--bg-surface);
-}
-.truck-card.inactive { border-left-color: #475569; opacity: .82; }
-
-.tc-head { display: flex; align-items: center; gap: 12px; }
-.tc-avatar {
-  width: 44px; height: 44px; border-radius: 12px; background: rgba(255,255,255,.07);
-  border: 1px solid var(--border-md);
-  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-}
-.tc-avatar svg { width: 24px; height: 24px; fill: var(--green-light); }
-.tc-id    { font-size: 16px; font-weight: 800; }
-.tc-plate { font-size: 11px; color: var(--text-2); margin-top: 2px; }
-.tc-status {
-  margin-left: auto; font-size: 9px; font-weight: 700; padding: 4px 10px;
-  border-radius: 20px; white-space: nowrap;
-}
-.tc-status.active      { background: var(--green-dim); color: var(--green-light); }
-.tc-status.maintenance { background: rgba(239,68,68,.15); color: var(--red); }
-.tc-status.inactive    { background: rgba(71,85,105,.3); color: #94a3b8; }
-
-.tc-specs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.tc-spec  { background: var(--bg-base); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 10px; }
-.tc-spec-label { font-size: 8px; color: var(--text-2); text-transform: uppercase; letter-spacing: .4px; }
-.tc-spec-value { font-size: 12px; font-weight: 700; margin-top: 3px; }
-
-.tc-route {
-  display: flex; align-items: center; gap: 8px; font-size: 11px;
-  background: rgba(59,130,246,.08); border: 1px solid rgba(59,130,246,.2);
-  border-radius: var(--radius-sm); padding: 9px 11px;
-}
-.tc-route svg { width: 13px; height: 13px; fill: #93c5fd; flex-shrink: 0; }
-.tc-route-name { font-weight: 600; color: #bfdbfe; }
-.tc-route-km   { margin-left: auto; color: var(--text-2); font-size: 10px; white-space: nowrap; }
-.tc-route.empty { background: rgba(255,255,255,.03); border-color: var(--border); }
-.tc-route.empty .tc-route-name { color: var(--text-2); font-weight: 500; }
-
-/* Cuadrilla */
-.tc-crew-title {
-  font-size: 9px; font-weight: 700; color: var(--text-2);
-  text-transform: uppercase; letter-spacing: .5px;
-  display: flex; align-items: center; justify-content: space-between;
-}
-.tc-crew-add {
-  background: none; border: none; color: var(--green-light); font-family: inherit;
-  font-size: 10px; font-weight: 700; cursor: pointer; padding: 0;
-  text-decoration: underline; text-underline-offset: 2px;
-}
-.tc-crew-add:hover { color: #86efac; }
-.tc-crew { display: flex; flex-direction: column; gap: 6px; }
-.crew-row {
-  display: flex; align-items: center; gap: 9px;
-  background: var(--bg-base); border: 1px solid var(--border);
-  border-radius: var(--radius-sm); padding: 8px 10px;
-}
-.crew-badge {
-  width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
-  display: flex; align-items: center; justify-content: center; font-size: 11px;
-}
-.crew-badge.driver    { background: rgba(34,197,94,.16); }
-.crew-badge.collector { background: rgba(59,130,246,.16); }
-.crew-name { font-size: 11px; font-weight: 600; }
-.crew-role { font-size: 9px; color: var(--text-2); margin-top: 1px; }
-.crew-del {
-  margin-left: auto; background: none; border: none; color: var(--text-2);
-  cursor: pointer; font-size: 13px; padding: 2px 5px; border-radius: 4px;
-  transition: all var(--transition);
-}
-.crew-del:hover { color: var(--red); background: rgba(239,68,68,.12); }
-.crew-empty { font-size: 10px; color: var(--text-2); padding: 8px 2px; }
-
-/* Alerta de avería */
-.tc-alert {
-  display: flex; align-items: flex-start; gap: 10px;
-  background: rgba(239,68,68,.11); border: 1px solid rgba(239,68,68,.32);
-  border-radius: var(--radius-sm); padding: 10px 12px;
-  animation: alertIn .3s ease-out;
-}
-.tc-alert-icon { font-size: 17px; line-height: 1.2; animation: wobble 2.6s ease-in-out infinite; }
-.tc-alert-title { font-size: 11px; font-weight: 800; color: #fca5a5; }
-.tc-alert-desc  { font-size: 10px; color: var(--text-2); line-height: 1.45; margin-top: 2px; }
-@keyframes alertIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
-@keyframes wobble  { 0%,88%,100% { transform: rotate(0); } 92% { transform: rotate(-16deg); } 96% { transform: rotate(16deg); } }
-
-.tc-avatar.maintenance { background: rgba(239,68,68,.14); border-color: rgba(239,68,68,.35); }
-.tc-avatar.maintenance svg { fill: #fca5a5; }
-.tc-avatar.inactive svg { fill: #94a3b8; }
-
-.tc-model { font-size: 10px; color: var(--text-2); margin-top: -4px; }
-
-.tc-route-btn {
-  background: rgba(255,255,255,.07); border: 1px solid var(--border-md);
-  color: var(--text-1); font-family: inherit; font-size: 10px; font-weight: 700;
-  padding: 4px 10px; border-radius: 20px; cursor: pointer;
-  transition: all var(--transition); white-space: nowrap;
-}
-.tc-route-btn:hover { background: var(--blue); border-color: var(--blue); }
-
-/* ── Color del camión en el mapa ── */
-.tc-color {
-  display: flex; align-items: center; gap: 8px;
-  background: var(--bg-base); border: 1px solid var(--border);
-  border-radius: var(--radius-sm); padding: 8px 10px;
-}
-.tc-color-label { font-size: 9px; font-weight: 700; color: var(--text-2); text-transform: uppercase; letter-spacing: .4px; }
-.tc-swatches { display: flex; gap: 5px; flex-wrap: wrap; margin-left: auto; }
-.tc-swatch {
-  width: 17px; height: 17px; border-radius: 50%; cursor: pointer; padding: 0;
-  border: 2px solid transparent; transition: transform .12s, border-color var(--transition);
-}
-.tc-swatch:hover { transform: scale(1.18); }
-.tc-swatch.active { border-color: #fff; box-shadow: 0 0 0 2px rgba(0,0,0,.5); }
-.tc-color-note { font-size: 9px; color: var(--text-2); margin-top: 5px; line-height: 1.5; }
-/* Cuando el camión está averiado o inactivo el mapa lo pinta por estado,
-   así que el color elegido queda en pausa: hay que decirlo. */
-.tc-color.overridden .tc-swatches { opacity: .45; }
-
-.tc-actions { display: flex; gap: 8px; margin-top: auto; }
-.tc-toggle {
-  flex: 1; padding: 9px; border-radius: var(--radius-sm);
-  font-family: inherit; font-size: 11px; font-weight: 700; cursor: pointer;
-  transition: all var(--transition); min-width: 0;
-}
-.tc-toggle.break { background: transparent; border: 1px solid rgba(239,68,68,.35); color: #fca5a5; }
-.tc-toggle.break:hover { background: rgba(239,68,68,.14); border-color: rgba(239,68,68,.6); }
-.tc-toggle.fix { background: var(--green-dim); border: 1px solid rgba(74,222,128,.4); color: var(--green-light); }
-.tc-toggle.fix:hover { background: rgba(34,197,94,.25); }
-
-.tc-delete {
-  width: 40px; flex-shrink: 0; padding: 9px 0; border-radius: var(--radius-sm);
-  background: transparent; border: 1px solid rgba(239,68,68,.3); color: #fca5a5;
-  font-family: inherit; font-size: 13px; cursor: pointer; transition: all var(--transition);
-}
-.tc-delete:hover { background: rgba(239,68,68,.18); border-color: rgba(239,68,68,.65); color: #fff; }
-
-/* ── Modal de eliminación ── */
-.del-target {
-  display: flex; align-items: center; gap: 12px;
-  background: var(--bg-raised); border: 1px solid var(--border);
-  border-radius: var(--radius-sm); padding: 12px 14px;
-}
-.del-target-id   { font-size: 15px; font-weight: 800; }
-.del-target-sub  { font-size: 11px; color: var(--text-2); margin-top: 2px; }
-.del-warning {
-  border: 1px solid rgba(239,68,68,.35); border-left-width: 3px;
-  background: rgba(239,68,68,.08); border-radius: var(--radius-sm);
-  padding: 12px 14px; font-size: 11px; line-height: 1.7;
-}
-.del-warning strong { color: #fca5a5; }
-.del-usage { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; }
-.del-usage-row { display: flex; align-items: center; gap: 7px; font-size: 11px; color: var(--text-1); }
-.del-usage-row .du-n { font-weight: 800; }
-.del-alt {
-  border: 1px solid rgba(245,158,11,.3); border-left: 3px solid var(--yellow);
-  background: rgba(245,158,11,.07); border-radius: var(--radius-sm);
-  padding: 12px 14px; font-size: 11px; line-height: 1.7; color: var(--text-1);
-}
-.btn-destructive {
-  padding: 10px 18px; background: var(--red); border: 1px solid var(--red);
-  border-radius: var(--radius-sm); color: #fff; font-family: inherit;
-  font-size: 12px; font-weight: 700; cursor: pointer; transition: all var(--transition);
-}
-.btn-destructive:hover:not(:disabled) { background: #dc2626; }
-.btn-destructive:disabled { opacity: .4; cursor: not-allowed; }
-.btn-warn {
-  padding: 10px 18px; background: transparent; border: 1px solid rgba(245,158,11,.5);
-  border-radius: var(--radius-sm); color: var(--yellow); font-family: inherit;
-  font-size: 12px; font-weight: 700; cursor: pointer; transition: all var(--transition);
-}
-.btn-warn:hover:not(:disabled) { background: rgba(245,158,11,.15); }
-.btn-warn:disabled { opacity: .4; cursor: not-allowed; }
-
-#d-force-btn { background: #7f1d1d; border-color: #b91c1c; }
-#d-force-btn:hover:not(:disabled) { background: #991b1b; }
-#d-force-btn[hidden] { display: none; }
-
-.del-error {
-  border: 1px solid rgba(239,68,68,.45); border-left-width: 3px;
-  background: rgba(239,68,68,.10); border-radius: var(--radius-sm); padding: 12px 14px;
-  animation: alertIn .22s ease-out;
-}
-.del-error[hidden] { display: none; }
-.de-title { font-size: 11px; font-weight: 800; color: #fca5a5; margin-bottom: 5px; }
-.de-msg   { font-size: 11px; line-height: 1.7; color: var(--text-1); }
-.de-raw   { margin-top: 9px; }
-.de-raw summary {
-  font-size: 10px; color: var(--text-2); cursor: pointer;
-  list-style: none; text-decoration: underline; text-underline-offset: 2px;
-}
-.de-raw summary::-webkit-details-marker { display: none; }
-.de-raw summary:hover { color: var(--text-1); }
-.de-raw code {
-  display: block; margin-top: 6px; padding: 9px 10px;
-  background: var(--bg-base); border: 1px solid var(--border); border-radius: 6px;
-  font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 10px;
-  line-height: 1.6; color: #fcd34d; white-space: pre-wrap; word-break: break-word;
-  max-height: 130px; overflow-y: auto;
-}
-.de-fix { font-size: 10px; color: var(--text-2); line-height: 1.7; margin-top: 8px; }
-.de-fix code {
-  background: var(--bg-base); border: 1px solid var(--border); border-radius: 4px;
-  padding: 1px 5px; font-family: ui-monospace, Menlo, Consolas, monospace;
-  font-size: 10px; color: #93c5fd;
-}
-
-/* Vista previa de ruta en el modal */
-.route-preview:empty { display: none; }
-.route-preview {
-  background: var(--bg-raised); border: 1px solid var(--border);
-  border-left: 3px solid var(--blue); border-radius: var(--radius-sm);
-  padding: 12px 14px; display: flex; flex-direction: column; gap: 6px;
-  animation: alertIn .22s ease-out;
-}
-.rp-head { font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; gap: 10px; }
-.rp-km   { font-size: 11px; color: #93c5fd; font-weight: 600; }
-.rp-type { font-size: 10px; color: var(--text-2); text-transform: uppercase; letter-spacing: .4px; }
-.rp-desc { font-size: 11px; color: var(--text-1); line-height: 1.5; }
-.rp-flags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
-.rp-flag {
-  font-size: 9px; font-weight: 700; padding: 3px 9px; border-radius: 20px;
-  background: rgba(245,158,11,.15); color: var(--yellow);
-}
-.rp-notes { font-size: 10px; color: var(--text-2); line-height: 1.5; font-style: italic; }
-
-/* ── Modales ── */
-.modal-overlay {
-  position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 500;
-  display: flex; align-items: center; justify-content: center; padding: 20px;
-  opacity: 0; pointer-events: none; transition: opacity .25s;
-}
-.modal-overlay.open { opacity: 1; pointer-events: all; }
-.modal {
-  background: var(--bg-surface); border: 1px solid var(--border-md);
-  border-radius: var(--radius); width: 100%; max-width: 460px;
-  max-height: 90vh; overflow-y: auto; transform: translateY(18px); transition: transform .25s;
-}
-.modal-overlay.open .modal { transform: translateY(0); }
-.modal-header {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 18px 20px 14px; border-bottom: 1px solid var(--border);
-}
-.modal-title { font-size: 15px; font-weight: 700; }
-.modal-close {
-  width: 28px; height: 28px; border-radius: 6px; background: var(--bg-raised);
-  border: 1px solid var(--border-md); color: var(--text-2); font-size: 13px; cursor: pointer;
-  display: flex; align-items: center; justify-content: center; transition: all var(--transition);
-}
-.modal-close:hover { background: rgba(255,255,255,.1); color: #fff; }
-.modal-body { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
-.form-field { display: flex; flex-direction: column; gap: 6px; }
-.form-label { font-size: 11px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .4px; }
-.form-input, .form-select {
-  padding: 10px 14px; background: var(--bg-raised); border: 1px solid var(--border-md);
-  border-radius: var(--radius-sm); color: var(--text-1); font-family: inherit; font-size: 13px;
-  outline: none; transition: border-color var(--transition);
-}
-.form-input::placeholder { color: var(--text-2); }
-.form-input:focus, .form-select:focus { border-color: var(--green); }
-.form-select option { background: var(--bg-surface); }
-.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.modal-footer {
-  padding: 14px 20px 18px; display: flex; gap: 10px; justify-content: flex-end;
-  border-top: 1px solid var(--border);
-}
-.btn-cancel {
-  padding: 10px 18px; background: transparent; border: 1px solid var(--border-md);
-  border-radius: var(--radius-sm); color: var(--text-1); font-family: inherit;
-  font-size: 12px; font-weight: 600; cursor: pointer; transition: all var(--transition);
-}
-.btn-cancel:hover { background: var(--bg-raised); }
-
-.empty-state { text-align: center; padding: 48px 20px; color: var(--text-2); font-size: 13px; }
-.empty-state .empty-icon { font-size: 36px; margin-bottom: 12px; }
-
-@media (max-width: 768px) {
-  .page-inner  { padding: 16px; gap: 14px; }
-  .page-title  { font-size: 18px; }
-  .stats-strip { grid-template-columns: repeat(2, 1fr); }
-  .truck-grid  { grid-template-columns: 1fr; }
-  .form-row    { grid-template-columns: 1fr; }
-}
-/* Quien no administra ve las fichas sin botones de cambio (la base de datos tampoco se los permite). */
-body.rl-readonly .tc-actions, body.rl-readonly .tc-route-btn, body.rl-readonly .tc-crew-add,
-body.rl-readonly .crew-del, body.rl-readonly .tc-edit { display: none !important; }
-body.rl-readonly .tc-swatch { pointer-events: none; }
-.tc-edit { width: 40px; flex-shrink: 0; padding: 9px 0; border-radius: var(--radius-sm); background: transparent;
-  border: 1px solid var(--border-md); color: var(--text-1); font-family: inherit; font-size: 13px; cursor: pointer; transition: all var(--transition); }
-.tc-edit:hover { background: rgba(255,255,255,.08); }
-</style>
-<link rel="stylesheet" href="mobile.css?v=d8e44de2"/>
+<title>Camiones · RutaLimpia</title>
+<link rel="icon" href="rutalimpia-logo.png"/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"/>
+<link rel="stylesheet" href="v2-tokens.css?v=69894023"/>
+<link rel="stylesheet" href="v2-components.css?v=69894023"/>
+<link rel="stylesheet" href="v2-legacy.css?v=69894023"/>
+<link rel="stylesheet" href="v2-listas.css?v=69894023"/>
+<link rel="stylesheet" href="v2-camiones.css?v=69894023"/>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
 <!-- rl-hints:start -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin/>
 <link rel="preconnect" href="https://psbxfrwcubgwmycztiqu.supabase.co" crossorigin/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link rel="modulepreload" href="icons.js?v=d8e44de2"/>
-<link rel="modulepreload" href="db.js?v=d8e44de2"/>
-<link rel="modulepreload" href="panel-client.js?v=d8e44de2"/>
-<link rel="modulepreload" href="events.js?v=d8e44de2"/>
-<link rel="modulepreload" href="service-stats.js?v=d8e44de2"/>
-<link rel="modulepreload" href="vehicle-load.js?v=d8e44de2"/>
-<link rel="modulepreload" href="vehicle-colors.js?v=d8e44de2"/>
+<link rel="modulepreload" href="icons.js?v=69894023"/>
+<link rel="modulepreload" href="db.js?v=69894023"/>
+<link rel="modulepreload" href="panel-client.js?v=69894023"/>
+<link rel="modulepreload" href="events.js?v=69894023"/>
+<link rel="modulepreload" href="service-stats.js?v=69894023"/>
+<link rel="modulepreload" href="v2-shell.js?v=69894023"/>
+<link rel="modulepreload" href="html-text.js?v=69894023"/>
+<link rel="modulepreload" href="vehicle-load.js?v=69894023"/>
+<link rel="modulepreload" href="vehicle-colors.js?v=69894023"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/+esm"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/functions-js@2.116.0/+esm"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/realtime-js@2.116.0/+esm"/>
@@ -363,57 +41,33 @@ body.rl-readonly .tc-swatch { pointer-events: none; }
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/iceberg-js@0.8.1/+esm"/>
 <!-- rl-hints:end -->
 </head>
-<body>
-<div class="shell">
+<body data-shell="v2">
+<div class="app">
+  <div class="main" data-title="Camiones" data-sub="Flota, cuadrillas y rutas asignadas">
+    <section class="view"><div class="page">
 
-  <div class="topbar"></div>
-
-  <div class="body-layout">
-    <div class="main">
-      <div class="page-inner">
-
-        <div class="page-header">
-          <div>
-            <div class="page-title">Camiones</div>
-            <div class="page-sub">Flota, cuadrillas y rutas asignadas</div>
-          </div>
-          <button class="btn-new" id="truck-new" onclick="openTruckModal()">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="white"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
-            Nuevo camión
-          </button>
-        </div>
-
-        <div class="stats-strip">
-          <div class="stat-card blue">
-            <div class="stat-label">Total flota</div>
-            <div class="stat-value" id="stat-total" style="color:#93c5fd">—</div>
-          </div>
-          <div class="stat-card green">
-            <div class="stat-label">Activos</div>
-            <div class="stat-value" id="stat-active" style="color:var(--green-light)">—</div>
-          </div>
-          <div class="stat-card yellow">
-            <div class="stat-label">Capacidad total</div>
-            <div class="stat-value" id="stat-capacity" style="color:var(--yellow)">—</div>
-          </div>
-          <div class="stat-card purple">
-            <div class="stat-label">Personal asignado</div>
-            <div class="stat-value" id="stat-crew" style="color:#c4b5fd">—</div>
-          </div>
-        </div>
-
-        <div class="truck-grid" id="truck-grid"></div>
-
+      <div class="kpis" style="--kpi-cols:4">
+        <article class="card kpi"><div class="k-label"><span class="k-ico opt"><i data-lucide="truck"></i></span>Camiones</div><div class="k-val" id="stat-total">—</div><div class="k-sub" id="stat-total-sub">&nbsp;</div></article>
+        <article class="card kpi"><div class="k-label"><span class="k-ico opt good"><i data-lucide="circle-check"></i></span>Activos</div><div class="k-val" id="stat-active">—</div><div class="k-sub" id="stat-active-sub">&nbsp;</div></article>
+        <article class="card kpi"><div class="k-label"><span class="k-ico opt"><i data-lucide="weight"></i></span>Capacidad total</div><div class="k-val" id="stat-capacity">—</div><div class="k-sub">por vuelta, toda la flota</div></article>
+        <article class="card kpi"><div class="k-label"><span class="k-ico opt warn"><i data-lucide="users"></i></span>Personal asignado</div><div class="k-val" id="stat-crew">—</div><div class="k-sub" id="stat-crew-sub">&nbsp;</div></article>
       </div>
-    </div>
-  </div>
 
-  <nav class="bottom-nav"></nav>
+      <div class="toolbar">
+        <label class="search inline"><i data-lucide="search"></i><input id="truck-q" placeholder="Buscar por número, placa o persona" aria-label="Buscar camión" autocomplete="off"/></label>
+        <div class="filters" id="truck-filters"></div>
+        <div class="end"><button class="btn primary" id="truck-new" onclick="openTruckModal()"><i data-lucide="plus"></i>Agregar camión</button></div>
+      </div>
+
+      <div class="list-grid" id="truck-grid"></div>
+
+    </div></section>
+  </div>
 </div>
 
 <!-- MODAL: nuevo camión -->
 <div class="modal-overlay" id="truck-modal" onclick="if(event.target===this) closeTruckModal()">
-  <div class="modal">
+  <div class="dialog" style="--w:620px" role="dialog" aria-labelledby="truck-form-title">
     <div class="modal-header">
       <span class="modal-title"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9 1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg> <span id="truck-form-title">Nuevo camión</span></span>
       <button class="modal-close" onclick="closeTruckModal()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
@@ -470,6 +124,7 @@ body.rl-readonly .tc-swatch { pointer-events: none; }
         <label class="form-label">Notas</label>
         <input class="form-input" id="v-notes" placeholder="Observaciones del vehículo"/>
       </div>
+      <div id="v-color-block"></div>
     </div>
     <div class="modal-footer">
       <button class="btn-cancel" onclick="closeTruckModal()">Cancelar</button>
@@ -480,7 +135,7 @@ body.rl-readonly .tc-swatch { pointer-events: none; }
 
 <!-- MODAL: asignar ruta -->
 <div class="modal-overlay" id="route-modal" onclick="if(event.target===this) closeRouteModal()">
-  <div class="modal">
+  <div class="dialog" role="dialog">
     <div class="modal-header">
       <span class="modal-title"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3 20.34 3.03 15 5.1 9 3 3.36 4.9c-.21.07-.36.25-.36.48V20.5c0 .28.22.5.5.5l.16-.03L9 18.9l6 2.1 5.64-1.9c.21-.07.36-.25.36-.48V3.5c0-.28-.22-.5-.5-.5zM15 19l-6-2.11V5l6 2.11V19z"/></svg> Asignar ruta</span>
       <button class="modal-close" onclick="closeRouteModal()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
@@ -505,7 +160,7 @@ body.rl-readonly .tc-swatch { pointer-events: none; }
 
 <!-- MODAL: domicilios por carga -->
 <div class="modal-overlay" id="load-modal" onclick="if(event.target===this) closeLoadModal()">
-  <div class="modal">
+  <div class="dialog" role="dialog">
     <div class="modal-header">
       <span class="modal-title"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9 1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg> Domicilios por carga</span>
       <button class="modal-close" onclick="closeLoadModal()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
@@ -531,7 +186,7 @@ body.rl-readonly .tc-swatch { pointer-events: none; }
 
 <!-- MODAL: asignar personal -->
 <div class="modal-overlay" id="crew-modal" onclick="if(event.target===this) closeCrewModal()">
-  <div class="modal">
+  <div class="dialog" role="dialog">
     <div class="modal-header">
       <span class="modal-title"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0-6c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2zm0 8c-3.31 0-9 1.67-9 5v3h18v-3c0-3.33-5.69-5-9-5zm-7 6v-.99c.2-.72 3.3-2.01 7-2.01s6.8 1.29 7 2v1H5z"/></svg> Asignar personal</span>
       <button class="modal-close" onclick="closeCrewModal()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
@@ -562,7 +217,7 @@ body.rl-readonly .tc-swatch { pointer-events: none; }
 
 <!-- MODAL: eliminar camión -->
 <div class="modal-overlay" id="delete-modal" onclick="if(event.target===this) closeDeleteModal()">
-  <div class="modal">
+  <div class="dialog" role="dialog">
     <div class="modal-header">
       <span class="modal-title"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg> Eliminar camión</span>
       <button class="modal-close" onclick="closeDeleteModal()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
@@ -617,19 +272,20 @@ body.rl-readonly .tc-swatch { pointer-events: none; }
 
 <script type="module" id="rl-icons-bridge">
   /* Publica window.rlIcon antes de que shared.js pinte nada. */
-  import './icons.js?v=d8e44de2';
+  import './icons.js?v=69894023';
 </script>
-<script src="shared.js?v=d8e44de2"></script>
+<script src="shared.js?v=69894023"></script>
 <script type="module">
 import {
   getVehicles, getVehicleCrew, getAllUsers, getRoutesByVehicle, getRoutes,
   insertVehicle, updateVehicle, assignCrewMember, removeCrewMember, assignRouteToVehicle, updateVehicleStatus,
   getVehicleUsage, deleteVehicle, updateVehicleColor, updateVehicleStopsPerLoad, MissingColumnError,
   getSession, getCurrentUserProfile, getNotifications, signOut,
-} from './db.js?v=d8e44de2';
-import { icon } from './icons.js?v=d8e44de2';
-import { describeStopsPerLoad, parseStopsPerLoad } from './vehicle-load.js?v=d8e44de2';
-import { COLOR_PALETTE, chosenColorFor, mapColorFor, setLocalColor, isValidHex } from './vehicle-colors.js?v=d8e44de2';
+} from './db.js?v=69894023';
+import './v2-shell.js?v=69894023';
+import { icon } from './icons.js?v=69894023';
+import { describeStopsPerLoad, parseStopsPerLoad } from './vehicle-load.js?v=69894023';
+import { COLOR_PALETTE, chosenColorFor, mapColorFor, setLocalColor, isValidHex } from './vehicle-colors.js?v=69894023';
 
 window.doLogout = async function() { await signOut(); window.location.href = 'acceso.html'; };
 
@@ -651,11 +307,15 @@ function crewOf(vehicleId) {
 }
 
 function renderStats() {
-  $('stat-total').textContent    = _vehicles.length;
-  $('stat-active').textContent   = _vehicles.filter(v => v.status === 'active').length;
-  $('stat-capacity').innerHTML   = _vehicles.reduce((s, v) => s + Number(v.capacity_tons || 0), 0).toFixed(1) +
-                                   '<span style="font-size:13px">t</span>';
-  $('stat-crew').textContent     = _crew.length;
+  const by = st => _vehicles.filter(v => v.status === st).length;
+  const noDriver = _vehicles.filter(v => v.status !== 'inactive' && !crewOf(v.id).some(c => c.crew_role === 'driver')).length;
+  $('stat-total').textContent = _vehicles.length;
+  $('stat-total-sub').textContent = by('maintenance') ? `${by('maintenance')} en taller` : 'Ninguno en taller';
+  $('stat-active').textContent = by('active');
+  $('stat-active-sub').textContent = by('inactive') ? `${by('inactive')} fuera de servicio` : 'Toda la flota disponible';
+  $('stat-capacity').innerHTML = _vehicles.reduce((s, v) => s + Number(v.capacity_tons || 0), 0).toFixed(1) + ' <small>t</small>';
+  $('stat-crew').textContent = _crew.length;
+  $('stat-crew-sub').textContent = noDriver ? `${noDriver} camión${noDriver === 1 ? '' : 'es'} sin chofer` : 'Todos tienen chofer';
 }
 
 /* ── Color del camión en el mapa ──
@@ -676,7 +336,7 @@ function colorBlock(vehicle) {
   return `<div>
     <div class="tc-color ${porEstado ? 'overridden' : ''}">
       <span class="tc-color-label">Color en el mapa</span>
-      <div class="tc-swatches">${swatches}</div>
+      <div class="tc-swatches" role="group" aria-label="Color en el mapa">${swatches}</div>
     </div>
     ${porEstado ? `<div class="tc-color-note">Ahora se ve ${vehicle.status === 'maintenance' ? 'rojo por avería' : 'gris por estar inactivo'}; el color elegido vuelve al reactivarlo.</div>` : ''}
   </div>`;
@@ -696,15 +356,15 @@ window.setVehicleColor = async function(vehicleId, hex, btn) {
   try {
     await updateVehicleColor(vehicleId, hex);
     _colorIsLocalOnly = false;
-    showToast(`${vehicle.economic_number} en ${COLOR_PALETTE.find(c => c.hex === hex)?.name || hex}`, 'info');;
+    showToast(`${vehicle.economic_number} en ${COLOR_PALETTE.find(c => c.hex === hex)?.name || hex}`, 'info');
   } catch (err) {
     if (err instanceof MissingColumnError) {
       setLocalColor(vehicleId, hex);
       if (!_colorIsLocalOnly) {
         _colorIsLocalOnly = true;
-        showToast('Color guardado solo en este navegador (falta la columna vehicles.color)', 'info');;
+        showToast('Color guardado solo en este navegador (falta la columna vehicles.color)', 'info');
       } else {
-        showToast(`${vehicle.economic_number} en ${COLOR_PALETTE.find(c => c.hex === hex)?.name || hex}`, 'info');;
+        showToast(`${vehicle.economic_number} en ${COLOR_PALETTE.find(c => c.hex === hex)?.name || hex}`, 'info');
       }
     } else {
       console.error('[updateVehicleColor]', err);
@@ -715,105 +375,97 @@ window.setVehicleColor = async function(vehicleId, hex, btn) {
   renderTrucks();
 };
 
-const ROUTE_SVG = '<svg viewBox="0 0 24 24"><path d="M20.5 3l-.16.03L15 5.1 9 3 3.36 4.9c-.21.07-.36.25-.36.48V20.5c0 .28.22.5.5.5l.16-.03L9 18.9l6 2.1 5.64-1.9c.21-.07.36-.25.36-.48V3.5c0-.28-.22-.5-.5-.5zM15 19l-6-2.11V5l6 2.11V19z"/></svg>';
+/* ── Tarjeta de cada camión (diseño nuevo) ── */
+const VEHICLE_CHIP = {
+  active:      { label: 'Activo',            icon: 'circle-check', cls: 'good' },
+  maintenance: { label: 'En taller',         icon: 'wrench',       cls: 'crit' },
+  inactive:    { label: 'Fuera de servicio', icon: 'circle-slash', cls: 'muted' },
+};
+const chipFor = st => { const c = VEHICLE_CHIP[st] || { label: st || '—', icon: 'circle', cls: 'muted' }; return `<span class="chip ${c.cls}"><i data-lucide="${c.icon}"></i>${escapeHtml(c.label)}</span>`; };
+const initials = n => String(n || '?').replace(/\./g, '').trim().split(/\s+/).slice(0, 2).map(w => w[0]?.toUpperCase() || '').join('') || '?';
+const icons = () => window.lucide?.createIcons({ attrs: { 'aria-hidden': 'true' } });
 
-function routeBlock(vehicleId) {
+function routeFact(vehicleId) {
   const route = _vehicleRoutes[vehicleId];
-  const km = route?.distance_km ? Number(route.distance_km).toFixed(2) + ' km' : '';
-  return `<div class="tc-route ${route ? '' : 'empty'}">
-    ${ROUTE_SVG}
-    <span class="tc-route-name">${route ? escapeHtml(route.name) : 'Sin ruta asignada hoy'}</span>
-    <span class="tc-route-km">${km}</span>
-    <button class="tc-route-btn" onclick="openRouteModal('${vehicleId}')">${route ? 'Cambiar' : 'Asignar'}</button>
-  </div>`;
+  const km = route?.distance_km ? ` · ${Number(route.distance_km).toFixed(1)} km` : '';
+  return `<div><dt>Ruta</dt><dd>${route ? escapeHtml(route.name) + km : '<span class="muted">Sin ruta asignada</span>'}
+    <button class="link-btn" data-manage onclick="openRouteModal('${vehicleId}')">${route ? 'Cambiar' : 'Asignar'}</button></dd></div>`;
 }
-
-function loadBlock(vehicle) {
+function loadFact(vehicle) {
   const d = describeStopsPerLoad(vehicle);
-  return `<div class="tc-route ${d.hasValue ? '' : 'empty'}">
-    <span class="tc-route-name">Domicilios por carga: ${escapeHtml(d.valueText)}</span>
-    <span class="tc-route-km" style="white-space:normal;text-align:right">${escapeHtml(d.detail)}</span>
-    <button class="tc-route-btn" onclick="openLoadModal('${vehicle.id}')">${d.action}</button>
-  </div>`;
+  return `<div><dt>Por carga</dt><dd>${escapeHtml(d.valueText)} <span class="muted" style="font-weight:400">· ${escapeHtml(d.detail)}</span>
+    <button class="link-btn" data-manage onclick="openLoadModal('${vehicle.id}')">${escapeHtml(d.action)}</button></dd></div>`;
 }
-
 function crewBlock(vehicle) {
   const crew = crewOf(vehicle.id);
-  const rows = crew.length ? crew.map(c => `
-    <div class="crew-row">
-      <div class="crew-badge ${c.crew_role === 'driver' ? 'driver' : 'collector'}">${icon(c.crew_role === 'driver' ? 'person' : 'group')}</div>
-      <div>
-        <div class="crew-name">${escapeHtml(c.user?.name || 'Sin nombre')}</div>
-        <div class="crew-role">${CREW_LABEL[c.crew_role] || c.crew_role}${c.user?.phone ? ' · ' + escapeHtml(c.user.phone) : ''}</div>
-      </div>
-      <button class="crew-del" title="Quitar de la cuadrilla" onclick="unassign('${c.id}')">${icon('close')}</button>
-    </div>`).join('')
-    : '<div class="crew-empty">Sin personal asignado.</div>';
-
-  return `<div>
-    <div class="tc-crew-title">
-      <span>Cuadrilla (${crew.length})</span>
-      <button class="tc-crew-add" onclick="openCrewModal('${vehicle.id}')">+ Asignar</button>
-    </div>
-    <div class="tc-crew" style="margin-top:7px">${rows}</div>
-  </div>`;
+  const people = crew.map(c => `<span class="person"><span class="ini">${escapeHtml(initials(c.user?.name))}</span>${escapeHtml(c.user?.name || 'Sin nombre')}<em>${c.crew_role === 'driver' ? 'chofer' : 'ayudante'}</em>
+      <button data-manage onclick="unassign('${c.id}')" aria-label="Quitar a ${escapeHtml(c.user?.name || 'esta persona')}" title="Quitar de la cuadrilla"><i data-lucide="x"></i></button></span>`).join('');
+  const noDriver = !crew.some(c => c.crew_role === 'driver');
+  return `<div class="field"><span style="font-size:12px;color:var(--ink-3);font-weight:500">Cuadrilla</span><div class="crew">
+    ${noDriver ? '<span class="chip warn"><i data-lucide="user-x"></i>Sin chofer</span>' : ''}${people}
+    <button class="link-btn" data-manage onclick="openCrewModal('${vehicle.id}')"><i data-lucide="user-plus" style="width:14px;height:14px"></i>Asignar</button>
+  </div></div>`;
 }
 
+/* Búsqueda y filtros de la lista */
+let _truckFilter = 'all', _truckQuery = '';
+const fold = t => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const TRUCK_FILTERS = [
+  ['all', 'Todos', () => true],
+  ['active', 'Activos', v => v.status === 'active'],
+  ['maintenance', 'En taller', v => v.status === 'maintenance'],
+  ['inactive', 'Fuera de servicio', v => v.status === 'inactive'],
+  ['noroute', 'Sin ruta', v => !_vehicleRoutes[v.id]],
+];
+function renderFilters() {
+  $('truck-filters').innerHTML = TRUCK_FILTERS.map(([k, l, fn]) => `<button class="fchip${_truckFilter === k ? ' on' : ''}" data-f="${k}" aria-pressed="${_truckFilter === k}">${l} <b>${_vehicles.filter(fn).length}</b></button>`).join('');
+}
+$('truck-filters').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { _truckFilter = b.dataset.f; renderTrucks(); } });
+$('truck-q').addEventListener('input', e => { _truckQuery = fold(e.target.value.trim()); renderTrucks(); });
+
 function renderTrucks() {
+  renderFilters();
   const el = $('truck-grid');
   if (!_vehicles.length) {
-    el.innerHTML = `<div class="empty-state"><div class="empty-icon">${icon('truck')}</div>No hay camiones registrados.</div>`;
+    el.innerHTML = '<div class="empty-state card"><i data-lucide="truck"></i>No hay camiones registrados. Usa «Agregar camión» para dar de alta el primero.</div>';
+    icons();
     return;
   }
-  el.innerHTML = _vehicles.map(v => {
+  const test = TRUCK_FILTERS.find(f => f[0] === _truckFilter)?.[2] || (() => true);
+  const list = _vehicles.filter(v => test(v) && (!_truckQuery || fold([v.economic_number, v.plates, v.brand, v.model, ...crewOf(v.id).map(c => c.user?.name)].join(' ')).includes(_truckQuery)));
+  el.innerHTML = list.map(v => {
     const broken = v.status === 'maintenance';
-    const off    = v.status === 'inactive';
+    const off = v.status === 'inactive';
+    const meta = [v.plates || 'sin placas', [v.brand, v.model].filter(Boolean).join(' '), v.year].filter(Boolean).join(' · ');
     return `
-    <div class="truck-card ${v.status}">
-      ${broken ? `<div class="tc-alert">
-        <span class="tc-alert-icon">${icon('build')}</span>
-        <div>
-          <div class="tc-alert-title">Camión con avería</div>
-          <div class="tc-alert-desc">${escapeHtml(v.notes || 'Fuera de servicio por mantenimiento.')}</div>
-        </div>
-      </div>` : ''}
-
-      <div class="tc-head">
-        <div class="tc-avatar ${v.status}" style="${v.status === 'active' ? `background:${mapColorFor(v)}22;border-color:${mapColorFor(v)}66` : ''}">
-          <svg viewBox="0 0 24 24"><path d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9l1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>
-        </div>
-        <div>
-          <div class="tc-id">${escapeHtml(v.economic_number)}</div>
-          <div class="tc-plate">${escapeHtml(v.plates || 'sin placas')}</div>
-        </div>
-        <span class="tc-status ${v.status}">${broken ? `${icon('build')} ` : off ? `${icon('pause')} ` : ' '}${STATUS_LABEL[v.status] || v.status}</span>
+    <article class="card icard ${v.status}" id="truck-${v.id}">
+      <div class="ic-head">
+        <span class="ic-color" style="background:${mapColorFor(v)}" title="Color en el mapa"><i data-lucide="truck"></i></span>
+        <div><h3>${escapeHtml(v.economic_number)}</h3><small>${escapeHtml(meta)}</small></div>
+        ${chipFor(v.status)}
       </div>
-
-      <div class="tc-specs">
-        <div class="tc-spec"><div class="tc-spec-label">Tipo</div><div class="tc-spec-value">${TYPE_LABEL[v.type] || v.type}</div></div>
-        <div class="tc-spec"><div class="tc-spec-label">Capacidad</div><div class="tc-spec-value">${v.capacity_tons ?? '—'} t</div></div>
-        <div class="tc-spec"><div class="tc-spec-label">Año</div><div class="tc-spec-value">${v.year || '—'}</div></div>
-      </div>
-
-      ${(v.brand || v.model) ? `<div class="tc-model">${escapeHtml([v.brand, v.model].filter(Boolean).join(' '))}</div>` : ''}
-
-      ${colorBlock(v)}
-      ${routeBlock(v.id)}
-      ${loadBlock(v)}
+      ${broken ? `<div class="notice crit"><i data-lucide="wrench"></i><div><b>Camión con avería</b><div>${escapeHtml(v.notes || 'Fuera de servicio por mantenimiento.')}</div></div></div>` : ''}
+      <dl class="facts">
+        ${routeFact(v.id)}
+        <div><dt>Capacidad</dt><dd>${v.capacity_tons ?? '—'} t · ${escapeHtml(TYPE_LABEL[v.type] || v.type || '—')}</dd></div>
+        ${loadFact(v)}
+      </dl>
       ${crewBlock(v)}
-
-      <div class="tc-actions">
-        <button class="tc-toggle ${broken ? 'fix' : 'break'}"
-                onclick="cycleStatus('${v.id}', '${broken ? 'active' : 'maintenance'}')">
-          ${broken ? `${icon('check_circle', { cls: 'ic-green' })} Marcar como reparado` : `${icon('build')} Reportar avería`}
-        </button>
-        <button class="tc-edit" title="Editar datos del camión" aria-label="Editar ${escapeHtml(v.economic_number)}"
-                onclick="openTruckModal('${v.id}')">${icon('edit')}</button>
-        <button class="tc-delete" title="Eliminar camión" aria-label="Eliminar ${escapeHtml(v.economic_number)}"
-                onclick="openDeleteModal('${v.id}')">${icon('delete')}</button>
+      <div class="ic-foot" data-manage>
+        <button class="btn sm" onclick="openTruckModal('${v.id}')"><i data-lucide="pencil"></i>Editar</button>
+        ${off ? `<button class="btn sm" onclick="cycleStatus('${v.id}', 'active')"><i data-lucide="rotate-ccw"></i>Volver a activar</button>`
+              : `<button class="btn sm" onclick="cycleStatus('${v.id}', '${broken ? 'active' : 'maintenance'}')"><i data-lucide="${broken ? 'check' : 'wrench'}"></i>${broken ? 'Marcar reparado' : 'Reportar avería'}</button>`}
+        <div class="menu-wrap"><button class="icon-btn sm ghost" data-menu aria-label="Más acciones de ${escapeHtml(v.economic_number)}" aria-expanded="false"><i data-lucide="more-horizontal"></i></button>
+          <div class="menu" hidden>
+            <a href="page-1.html?vehiculo=${encodeURIComponent(v.id)}"><i data-lucide="map"></i>Ver en el mapa</a>
+            <button onclick="openRouteModal('${v.id}')"><i data-lucide="route"></i>Asignar ruta</button>
+            <button onclick="openCrewModal('${v.id}')"><i data-lucide="users"></i>Cambiar cuadrilla</button>
+            <hr><button class="danger" onclick="openDeleteModal('${v.id}')"><i data-lucide="archive"></i>Dar de baja o eliminar</button>
+          </div></div>
       </div>
-    </div>`;
-  }).join('');
+    </article>`;
+  }).join('') || '<div class="empty-state card"><i data-lucide="search-x"></i>Ningún camión coincide con la búsqueda.</div>';
+  icons();
 }
 
 /* ── Modal: nuevo camión ── */
@@ -831,6 +483,7 @@ window.openTruckModal = function(id = null) {
   $('v-notes').value    = v?.notes || '';
   $('v-type').value = v?.type || 'compactor';
   $('v-status').value = v?.status || 'active';
+  $('v-color-block').innerHTML = v ? colorBlock(v) : '';
   $('truck-modal').classList.add('open');
   $('v-economic').focus();
 };
@@ -921,11 +574,11 @@ window.submitRoute = async function(btn) {
   try {
     await assignRouteToVehicle(_routeVehicleId, routeId);
     window.closeRouteModal();
-    showToast('Ruta asignada', 'success');;
+    showToast('Ruta asignada', 'success');
     await loadData();
   } catch (err) {
     console.error('[assignRoute]', err);
-    showToast('' + (err.message || 'No se pudo asignar la ruta', 'error'));;
+    showToast(err.message || 'No se pudo asignar la ruta', 'error');
   } finally {
     btn.disabled = false;
     btn.textContent = original;
@@ -984,11 +637,11 @@ window.submitLoad = async function(btn) {
 window.cycleStatus = async function(vehicleId, next) {
   try {
     await updateVehicleStatus(vehicleId, next);
-    showToast(next === 'maintenance'? ' Camión marcado con avería' : ' Camión de vuelta en servicio');
+    showToast(next === 'maintenance' ? 'Camión marcado con avería' : 'Camión de vuelta en servicio', 'success');
     await loadData();
   } catch (err) {
     console.error('[updateVehicleStatus]', err);
-    showToast('' + (err.message || 'No se pudo actualizar', 'error'));;
+    showToast(err.message || 'No se pudo actualizar', 'error');
   }
 };
 
@@ -1016,11 +669,11 @@ window.submitCrew = async function(btn) {
   try {
     await assignCrewMember(_crewVehicleId, userId, $('c-role').value);
     window.closeCrewModal();
-    showToast('Personal asignado', 'success');;
+    showToast('Personal asignado', 'success');
     await loadData();
   } catch (err) {
     console.error('[assignCrew]', err);
-    showToast('' + (err.message || 'No se pudo asignar', 'error'));;
+    showToast(err.message || 'No se pudo asignar', 'error');
   } finally {
     btn.disabled = false;
   }
@@ -1201,11 +854,11 @@ window.deactivateFromModal = async function(btn) {
   try {
     await updateVehicleStatus(v.id, 'inactive');
     window.closeDeleteModal();
-    showToast(`${v.economic_number} dado de baja`, 'info');;
+    showToast(`${v.economic_number} dado de baja`, 'info');
     await loadData();
   } catch (err) {
     console.error('[deactivateVehicle]', err);
-    showToast('' + (err.message || 'No se pudo dar de baja', 'error'));;
+    showToast(err.message || 'No se pudo dar de baja', 'error');
     btn.disabled = false;
   } finally {
     btn.textContent = original;
@@ -1219,11 +872,11 @@ document.addEventListener('keydown', e => {
 window.unassign = async function(crewId) {
   try {
     await removeCrewMember(crewId);
-    showToast('Persona retirada de la cuadrilla', 'success');;
+    showToast('Persona retirada de la cuadrilla', 'success');
     await loadData();
   } catch (err) {
     console.error('[removeCrew]', err);
-    showToast('' + (err.message || 'No se pudo quitar', 'error'));;
+    showToast(err.message || 'No se pudo quitar', 'error');
   }
 };
 
@@ -1239,7 +892,7 @@ async function loadData() {
     renderTrucks();
   } catch (err) {
     console.error('[camiones]', err);
-    showToast('No se pudo cargar la flota', 'error');;
+    showToast('No se pudo cargar la flota', 'error');
   } finally {
     window.hidePageLoader?.();
   }

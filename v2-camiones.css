@@ -1,0 +1,53 @@
+/* Camiones · diseño nuevo (lo propio de esta página) */
+.icard.inactive { opacity: .72; }
+.icard .notice { margin: 0; }
+.facts dd .link-btn { margin-left: 6px; }
+.toolbar .search.inline { width: min(320px, 100%); }
+
+/* Color en el mapa (dentro de «Editar camión») */
+.tc-color { display: grid; gap: 8px; }
+.tc-color-label { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.tc-swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+.tc-swatch { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--line-2); cursor: pointer; transition: transform .12s; }
+.tc-swatch:hover { transform: scale(1.12); }
+.tc-swatch.active { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink-1); }
+.tc-color.overridden .tc-swatches { opacity: .5; }
+.tc-color-note { font-size: 12.5px; color: var(--ink-3); line-height: 1.45; }
+body.rl-readonly .tc-swatch { pointer-events: none; }
+
+/* Vista previa de la ruta al asignarla */
+.route-preview:empty { display: none; }
+.route-preview { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--surface-2); display: grid; gap: 6px; }
+.rp-head { font-weight: 600; display: flex; justify-content: space-between; gap: 10px; }
+.rp-km { font-size: 12.5px; color: var(--brand-ink); font-weight: 600; }
+.rp-type { font-size: 11.5px; color: var(--ink-3); text-transform: uppercase; letter-spacing: .05em; }
+.rp-desc { font-size: 13px; color: var(--ink-2); }
+.rp-flags { display: flex; gap: 6px; flex-wrap: wrap; }
+.rp-flag { font-size: 12px; padding: 2px 8px; border-radius: 99px; background: var(--brand-soft); color: var(--brand-ink); font-weight: 600; }
+.rp-notes { font-size: 12.5px; color: var(--ink-3); font-style: italic; }
+
+/* Eliminar o dar de baja */
+.del-target { display: flex; gap: 12px; align-items: center; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+.tc-avatar { border-radius: 10px; display: grid; place-items: center; background: var(--brand-soft); }
+.tc-avatar svg { width: 22px; height: 22px; fill: var(--brand-ink); }
+.tc-avatar.maintenance { background: var(--crit-soft); } .tc-avatar.maintenance svg { fill: var(--crit-ink); }
+.tc-avatar.inactive { background: var(--muted-soft); } .tc-avatar.inactive svg { fill: var(--ink-3); }
+.del-target-id { font: 600 16px var(--font-display); }
+.del-target-sub { font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }
+.del-warning { padding: 12px 14px; border-radius: 12px; background: var(--crit-soft); color: var(--ink-1); font-size: 13px; line-height: 1.5; }
+.del-warning strong { color: var(--crit-ink); display: block; margin-bottom: 2px; }
+.del-usage { display: grid; gap: 5px; margin-top: 8px; }
+.del-usage-row { display: flex; align-items: center; gap: 7px; font-size: 12.5px; }
+.del-usage-row .ic { fill: var(--ink-3); }
+.del-usage-row .du-n { font-weight: 700; }
+.del-alt { padding: 12px 14px; border-radius: 12px; background: var(--warn-soft); font-size: 13px; line-height: 1.5; }
+.del-alt .ic { fill: var(--warn-ink); }
+.del-error { padding: 12px 14px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--crit) 40%, transparent); font-size: 13px; }
+.del-error[hidden] { display: none; }
+.de-title { font-weight: 700; color: var(--crit-ink); margin-bottom: 4px; }
+.de-msg { line-height: 1.6; }
+.de-raw { margin-top: 8px; }
+.de-raw summary { cursor: pointer; color: var(--ink-3); font-size: 12.5px; }
+.de-raw code { display: block; margin-top: 6px; padding: 8px; border-radius: 8px; background: var(--surface-2); font-size: 12px; white-space: pre-wrap; word-break: break-word; }
+.de-fix { font-size: 12.5px; color: var(--ink-3); line-height: 1.6; margin-top: 8px; }
+.de-fix code { background: var(--surface-2); padding: 1px 5px; border-radius: 5px; }
