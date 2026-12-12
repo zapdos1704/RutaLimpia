@@ -4,7 +4,7 @@
    en Node. El guardado vive en blocked-streets.js.
 ══════════════════════════════════════════════════════ */
 
-import { haversineM } from './geo.js?v=cfd3d4d9';
+import { haversineM } from './geo.js?v=bf8b5069';
 
 export const SAME_STREET_M = 12;
 

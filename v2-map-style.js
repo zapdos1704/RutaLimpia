@@ -13,9 +13,17 @@ export const mapStyleFor = theme => MAP_STYLE[theme === 'dark' ? 'dark' : 'light
     dibujó encima: las fuentes GeoJSON (rutas, quejas, camiones…) y sus capas se
     copian al estilo nuevo. Los marcadores HTML no dependen del estilo. */
 export function followTheme(map) {
+  /* Si el tema cambia antes del primer «load», el cambio espera: cambiar el estilo a medio cargar
+     hacía que la página nunca recibiera «load» y el mapa se quedaba sin sus capas. */
+  let ready = false, pending = null;
+  map?.once?.('load', () => { ready = true; if (pending) { const t = pending; pending = null; setTimeout(() => apply(t), 0); /* después de los «load» de la página */ } });
   document.addEventListener('rl-theme', e => {
     if (!map?.getStyle) return;
-    map.setStyle(mapStyleFor(e.detail), {
+    if (!ready) { pending = e.detail; return; }
+    apply(e.detail);
+  });
+  function apply(theme) {
+    map.setStyle(mapStyleFor(theme), {
       transformStyle: (prev, next) => {
         if (!prev) return next;
         const own = Object.fromEntries(Object.entries(prev.sources || {}).filter(([, src]) => src.type === 'geojson'));
@@ -23,6 +31,6 @@ export function followTheme(map) {
         return { ...next, sources: { ...next.sources, ...own }, layers: [...next.layers, ...layers] };
       },
     });
-  });
+  }
   return map;
 }
