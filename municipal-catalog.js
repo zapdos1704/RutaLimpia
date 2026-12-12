@@ -1,4 +1,4 @@
-import { simulateFleet } from './fleet-schedule.js?v=52137012';
+import { simulateFleet } from './fleet-schedule.js?v=4ce1dc46';
 /* ══════════════════════════════════════════════════════
    municipal-catalog.js — «Rutas y dispositivos» del municipio
    (migración 20261122000000_municipios.sql).
@@ -9,9 +9,11 @@ import { simulateFleet } from './fleet-schedule.js?v=52137012';
    · Todo el personal consulta (choferes y recolectores ven solo las rutas de su camión);
      solo el administrador municipal crea, edita y elimina. La base de datos aplica las reglas:
      esta pantalla solo oculta los botones que no se podrían usar.
+   · Negocios (solo el administrador): los que la gente registra en la app, de su ciudad.
 ══════════════════════════════════════════════════════ */
-import { icon } from './icons.js?v=52137012';
-import { escapeHtml } from './html-text.js?v=52137012';
+import { icon } from './icons.js?v=4ce1dc46';
+import { escapeHtml } from './html-text.js?v=4ce1dc46';
+import { businessGroups, filterBusinesses, registeredOn } from './business-places.js?v=4ce1dc46';
 const SERVICE = { public: 'Público general', commercial: 'Comercial' };
 const AREA = { urban: 'Urbana', rural: 'Rural' };
 const SUITED = { urban: 'Urbana', rural: 'Rural', both: 'Urbana y rural' };
@@ -66,14 +68,16 @@ const CSS = `
   .mc-item { flex-direction: column; }
   .mc-btns { justify-content: flex-start; }
   .mc-mini { min-height: 36px; font-size: 12px; padding: 6px 12px; }
-  .mc-tab { min-height: 40px; font-size: 12px; }
+  /* Seis pestañas no caben en una fila del celular: pasan a dos filas de tres. */
+  .mc-tabs { flex-wrap: wrap; }
+  .mc-tab { min-height: 40px; font-size: 12px; flex: 1 1 30%; }
 }`;
 
-export function mountMunicipalCatalog({ actions, profile, vehicles, showRoute, editZone, newRoute, redesignRoute, reload, data, preview = false }) {
+export function mountMunicipalCatalog({ actions, profile, vehicles, showRoute, editZone, newRoute, redesignRoute, reload, data, businessMap, preview = false }) {
   const {
     getMunicipalRoutes, getRouteDeviceChecks, updateRouteInfo, deleteMunicipalRoute, restoreRoute,
     getDeviceModels, saveDeviceModel, deleteDeviceModel, getDevices, saveDevice, deleteDevice,
-    getAiCandidates, reviewAiCandidate,
+    getAiCandidates, reviewAiCandidate, getBusinesses,
   } = data;
   if (!document.getElementById('mc-css')) {
     const style = document.createElement('style');
@@ -82,6 +86,7 @@ export function mountMunicipalCatalog({ actions, profile, vehicles, showRoute, e
     document.head.appendChild(style);
   }
   const admin = !!profile.canManage;
+  const seesBusinesses = admin && !preview && typeof getBusinesses === 'function';
 
   const btn = document.createElement('button');
   btn.className = 'btn-secondary';
@@ -106,6 +111,7 @@ export function mountMunicipalCatalog({ actions, profile, vehicles, showRoute, e
           <button class="mc-tab" data-tab="devices" role="tab">Dispositivos</button>
           <button class="mc-tab" data-tab="models" role="tab">Modelos</button>
           ${admin ? '<button class="mc-tab" data-tab="ai" role="tab">IA</button>' : ''}
+          ${seesBusinesses ? '<button class="mc-tab" data-tab="businesses" role="tab">Negocios</button>' : ''}
         </div>
         <div id="mc-body"></div>
       </div>
@@ -119,6 +125,9 @@ export function mountMunicipalCatalog({ actions, profile, vehicles, showRoute, e
   let tab = 'routes';
   let routes = [], checks = [], models = [], devices = [];
   let ai = null;          // { active, recent } o null si la base aún no tiene la migración de IA
+  let businesses = null;  // negocios de la ciudad, o null si la base aún no tiene la migración de lugares
+  let bizError = '';
+  let bizQuery = '';
   let form = null;        // { kind, row } mientras se edita
   let error = '';
   let busy = false;
@@ -128,9 +137,14 @@ export function mountMunicipalCatalog({ actions, profile, vehicles, showRoute, e
 
   async function load() {
     error = '';
+    bizError = '';
+    /* Si fallan los negocios, las demás pestañas siguen funcionando. */
+    const biz = seesBusinesses
+      ? getBusinesses().catch(err => { bizError = 'No se pudieron cargar los negocios: ' + err.message; return null; })
+      : null;
     try {
-      [routes, checks, models, devices, ai] = await Promise.all([getMunicipalRoutes(), getRouteDeviceChecks(), getDeviceModels(),
-        getDevices(), admin ? getAiCandidates() : null]);
+      [routes, checks, models, devices, ai, businesses] = await Promise.all([getMunicipalRoutes(), getRouteDeviceChecks(), getDeviceModels(),
+        getDevices(), admin ? getAiCandidates() : null, biz]);
     } catch (err) { error = 'No se pudo cargar: ' + err.message; }
     render();
   }
@@ -352,6 +366,43 @@ export function mountMunicipalCatalog({ actions, profile, vehicles, showRoute, e
       ${history.length ? `<div class="mc-group">Historial</div><div class="mc-list">${history.map(aiItem).join('')}</div>` : ''}`;
   }
 
+  /* ── Pestaña Negocios (solo admin): los que la gente registra en la app ── */
+  const withRouteName = list => list.map(b => ({ ...b, route_name: routes.find(r => r.id === b.route_id)?.name || '' }));
+  function businessItem(b) {
+    const route = b.route_id ? `Ruta: ${esc(b.route_name || 'asignada')} · ` : '';
+    return `<div class="mc-item">
+      <div class="mc-main">
+        <div class="mc-name">${icon('place')} ${esc(b.name)}</div>
+        <div class="mc-sub">${esc(b.business_type)}${b.legal_name ? ` · ${esc(b.legal_name)}` : ''}</div>
+        <div class="mc-sub">${esc(b.business_address || 'Sin dirección')}</div>
+        <div class="mc-sub">${route}Registrado el ${esc(registeredOn(b.created_at))}</div>
+        ${b.route_id ? '' : `<div class="mc-badge warn">${icon('warning')} Ninguna ruta lo atiende todavía: no le llegan avisos del camión</div>`}
+      </div>
+      ${businessMap ? `<div class="mc-btns"><button class="mc-mini" data-act="biz-view" data-id="${esc(b.id)}">Ver en mapa</button></div>` : ''}
+    </div>`;
+  }
+  function businessList() {
+    const { onRoute, noRoute } = businessGroups(filterBusinesses(withRouteName(businesses), bizQuery));
+    if (!onRoute.length && !noRoute.length) {
+      return `<div class="mc-empty">${bizQuery.trim() ? 'Ningún negocio coincide con la búsqueda.' : 'Todavía no hay negocios registrados en tu ciudad.'}</div>`;
+    }
+    return [[onRoute, 'Con ruta'], [noRoute, 'Sin ruta']]
+      .map(([list, title]) => list.length ? `<div class="mc-group">${title} (${list.length})</div><div class="mc-list">${list.map(businessItem).join('')}</div>` : '')
+      .join('');
+  }
+  function businessesTab() {
+    if (bizError) return `<div class="mc-error">${esc(bizError)}</div>`;
+    if (!businesses) return '<div class="mc-empty">Los negocios todavía no están activados en la base de datos.</div>';
+    const mapBtn = businessMap && businesses.length
+      ? `<button class="btn-new" data-act="${businessMap.shown ? 'biz-hide' : 'biz-map'}">${businessMap.shown ? 'Quitar del mapa' : 'Ver todos en el mapa'}</button>`
+      : '';
+    const search = businesses.length > 5
+      ? `<input class="form-input" type="search" data-biz-search maxlength="80" placeholder="Buscar por nombre, giro, dirección o ruta" aria-label="Buscar negocio" value="${esc(bizQuery)}"/>`
+      : '';
+    return `<div class="mc-head"><p class="mc-note">Negocios que la gente registró en la app (${businesses.length}). Solo ves los de tu ciudad; los domicilios particulares nunca se muestran.</p>${mapBtn}</div>
+      ${search}<div id="mc-biz-list" style="display:flex;flex-direction:column;gap:14px">${businessList()}</div>`;
+  }
+
   const formButtons = (onlyBack = false) => `<div class="modal-footer" style="padding:0;border:0">
       <button type="button" class="btn-cancel" data-act="back">${onlyBack ? 'Volver' : 'Cancelar'}</button>
       ${onlyBack ? '' : '<button type="submit" class="btn-new">Guardar</button>'}</div>`;
@@ -364,8 +415,17 @@ export function mountMunicipalCatalog({ actions, profile, vehicles, showRoute, e
       body.querySelector('input:not([readonly]), select')?.focus();
       return;
     }
-    body.innerHTML = tab === 'schedule' ? scheduleForm() : tab === 'routes' ? routesTab() : tab === 'devices' ? devicesTab() : tab === 'ai' ? aiTab() : modelsTab();
+    body.innerHTML = tab === 'schedule' ? scheduleForm() : tab === 'routes' ? routesTab() : tab === 'devices' ? devicesTab()
+      : tab === 'ai' ? aiTab() : tab === 'businesses' ? businessesTab() : modelsTab();
   }
+
+  /* Búsqueda de negocios: solo se redibuja la lista para no perder el foco del campo. */
+  body.addEventListener('input', e => {
+    if (!e.target.matches('[data-biz-search]')) return;
+    bizQuery = e.target.value;
+    const list = body.querySelector('#mc-biz-list');
+    if (list) list.innerHTML = businessList();
+  });
 
   async function run(work, okMsg) {
     if (busy) return;
@@ -461,6 +521,13 @@ export function mountMunicipalCatalog({ actions, profile, vehicles, showRoute, e
         if (confirm(ask)) run(async () => { await reviewAiCandidate(id, true); }, 'Modelo aprobado: se activa en menos de 15 minutos');
         break;
       }
+      case 'biz-map':
+        if (businessMap && businesses?.length) { close(); businessMap.show(withRouteName(businesses)); }
+        break;
+      case 'biz-view':
+        if (businessMap && businesses) { close(); businessMap.show(withRouteName(businesses), id); }
+        break;
+      case 'biz-hide': businessMap?.hide(); render(); break;
       case 'ai-reject': {
         const note = prompt('¿Por qué lo rechazas? (opcional)');
         if (note !== null) run(async () => { await reviewAiCandidate(id, false, note.trim().slice(0, 500)); }, 'Modelo rechazado');

@@ -1,7 +1,7 @@
-import { sb } from './panel-client.js?v=52137012';
+import { sb } from './panel-client.js?v=4ce1dc46';
 export { sb };
-import { deriveDeviceIncidents, timeAgo } from './events.js?v=52137012';
-import { localDate, mergeRows, periodRange } from './service-stats.js?v=52137012';
+import { deriveDeviceIncidents, timeAgo } from './events.js?v=4ce1dc46';
+import { localDate, mergeRows, periodRange } from './service-stats.js?v=4ce1dc46';
 
 
 /* Si dos partes de la página piden lo mismo a la vez (p. ej. la carga inicial y el
@@ -925,6 +925,17 @@ export async function reviewAiCandidate(id, approve, note) {
   const { data, error } = await withTimeout(sb.rpc('review_ai_candidate', { p_id: id, p_approve: approve, p_note: note || null }));
   if (error) throw error;
   return data;
+}
+
+/* ══ Negocios registrados en la app (migración 20261202000000_lugares_y_negocios.sql) ══
+   La base solo se los entrega al administrador, y con municipios solo los de su ciudad.
+   Estas son todas las columnas que puede leer: nunca la dirección cifrada ni quién lo registró.
+   null si la base todavía no tiene la migración. */
+const BUSINESS_COLUMNS = 'id, name, legal_name, business_type, business_address, business_lat, business_lng, route_id, created_at';
+export async function getBusinesses() {
+  const { data, error } = await withTimeout(sb.from('user_places').select(BUSINESS_COLUMNS).eq('kind', 'negocio').order('name').limit(2000));
+  if (error) { if (missingObject(error)) return null; throw error; }
+  return data || [];
 }
 
 /** Datos generales de un camión (placas, tipo, capacidad, año, marca, modelo, notas). */
