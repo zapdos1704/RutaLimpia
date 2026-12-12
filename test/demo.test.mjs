@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, mkdtemp, rm } from 'node:fs/promises';
+import { readFile, readdir, stat, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -47,4 +47,24 @@ test('La geocerca se refleja en el mapa y el historial permite restaurar',async(
 
 test('Una operación externa no disponible devuelve un error explícito',async()=>{
   assert.ok((await createDemoClient(store()).rpc('review_ai_candidate',{})).error);
+});
+
+test('Cada página de la demo carga la navegación local sin el cliente de Supabase', async () => {
+  const pages = (await readdir(new URL('demo/', root))).filter(name => /^page-\d+\.html$/.test(name));
+  assert.ok(pages.length > 0);
+  for (const page of pages) {
+    const html = await readFile(file(page), 'utf8');
+    assert.match(html, /<script\b[^>]*\bsrc=["']demo-nav\.js(?:\?v=[a-f0-9]+)?["'][^>]*>/i, page);
+    assert.doesNotMatch(html, /(?:src|href)=["'][^"']*(?:@supabase\/|supabase-js|supabase\.co)/i, page);
+  }
+});
+
+test('El menú de la demo usa la hoja de demostración', async () => {
+  const nav = await readFile(new URL('../tools/demo-nav.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(nav, /Demo · Menú/);
+  assert.match(nav, /id="sheet-demo"/);
+});
+
+test('La demo incluye la página de rutas y horarios', async () => {
+  assert.ok((await stat(file('page-10.html'))).isFile());
 });
