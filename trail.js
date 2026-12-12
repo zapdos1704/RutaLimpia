@@ -114,7 +114,7 @@ export function cleanTrail(points, options = {}) {
    apuntar a un OSRM propio cuando exista.
 ══════════════════════════════════════ */
 
-import { bridgeAuthHeaders } from './bridge-auth.js?v=b0a034c6';
+import { bridgeAuthHeaders } from './bridge-auth.js?v=ecb31168';
 
 const LS_OSRM = 'rl_osrm_endpoint';
 /* El servidor de calles (OSRM) se pide al servidor de RutaLimpia, con la sesión de quien entró. */

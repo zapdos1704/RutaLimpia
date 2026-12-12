@@ -11,7 +11,7 @@
    normalizados a un lienzo de 24×24.
 
    Uso:
-     import { icon } from './icons.js?v=b0a034c6';
+     import { icon } from './icons.js?v=ecb31168';
      el.innerHTML = icon('warning');                       // hereda el color
      el.innerHTML = icon('truck', { size: 18, color: '#22c55e' });
      el.innerHTML = icon('check', { cls: 'mi-clase' });

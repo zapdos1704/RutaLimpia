@@ -20,9 +20,9 @@
 const LS_AI_ENDPOINT   = 'rl_ai_routing_endpoint';
 const LS_AI_KEY        = 'rl_ai_routing_key';
 const LS_OVERPASS       = 'rl_overpass_endpoint';
-import { bridgeAuthHeaders } from './bridge-auth.js?v=b0a034c6';
-import { AiUnavailableError, describeAiFailure, fetchWithRecovery, withTimeout } from './ai-recovery.js?v=b0a034c6';
-export { AiUnavailableError, describeAiFailure, AI_CLIENT_TIMEOUT_MS, AI_RETRY_WAIT_MS } from './ai-recovery.js?v=b0a034c6';
+import { bridgeAuthHeaders } from './bridge-auth.js?v=ecb31168';
+import { AiUnavailableError, describeAiFailure, fetchWithRecovery, withTimeout } from './ai-recovery.js?v=ecb31168';
+export { AiUnavailableError, describeAiFailure, AI_CLIENT_TIMEOUT_MS, AI_RETRY_WAIT_MS } from './ai-recovery.js?v=ecb31168';
 
 /* La IA de rutas se pide al servidor de RutaLimpia: valida la sesión y el municipio
    y pone por su cuenta la clave de la IA, que vive en el mismo servidor. */

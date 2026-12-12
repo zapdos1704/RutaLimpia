@@ -344,6 +344,11 @@ function initShared(activePage) {
      la pantalla de carga no debe quedarse trabada para siempre. */
   setTimeout(() => window.hidePageLoader?.(), 12000);
 
+  /* Páginas con el diseño nuevo: el armazón lo pinta v2-shell.js (menú lateral, encabezado y paneles). */
+  if (document.body.dataset.shell === 'v2') {
+    window.rlMountShell?.(activePage);
+    return;
+  }
   injectTopbar(activePage);
   injectBottomNav(activePage);
   injectPanels();

@@ -7,7 +7,7 @@
    Coordenadas siempre [lng, lat].
    ══════════════════════════════════════════════════════ */
 
-import { closeRing, ringAreaKm2, ringSelfIntersects, rad } from './geo.js?v=b0a034c6';
+import { closeRing, ringAreaKm2, ringSelfIntersects, rad } from './geo.js?v=ecb31168';
 
 export const RADIUS_MIN = 30;
 export const RADIUS_MAX = 1000;

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es-MX">
 <head>
   <script>
     if (location.protocol === 'file:') location.replace('http://127.0.0.1:3000/acceso.html');
@@ -7,403 +7,28 @@
   <script>
     // Supabase consume el fragmento al inicializar la sesión.
     const recoveryLinkOpened = new URLSearchParams(location.hash.slice(1)).get('type') === 'recovery';
+    try { document.documentElement.dataset.theme = localStorage.getItem('rl_theme') === 'dark' ? 'dark' : 'light'; } catch (e) { document.documentElement.dataset.theme = 'light'; }
   </script>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>RutaLimpia — Acceso</title>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"/>
-<style>
-/* ══════════════════════════════════════
-   RESET & BASE
-══════════════════════════════════════ */
-*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
-
-:root {
-  --blue-dark:  #182F76;
-  --blue-mid:   #1e3a8a;
-  --blue-main:  #1e40af;
-  --green:      #22c55e;
-  --green-light:#4ade80;
-  --pale:       #dbeafe;
-  --text-muted: #93c5fd;
-  --radius:     12px;
-  --radius-sm:  8px;
-  --transition: .25s cubic-bezier(.4,0,.2,1);
-}
-
-html, body {
-  height: 100%;
-  font-family: 'Montserrat', sans-serif;
-  overflow: hidden;
-  background: var(--blue-dark);
-}
-
-/* ══════════════════════════════════════
-   MAP BACKGROUND
-══════════════════════════════════════ */
-#map {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  filter: brightness(.55) saturate(.8);
-}
-
-/* Oculta controles de Leaflet */
-.leaflet-control-zoom,
-.leaflet-control-attribution { display: none !important; }
-
-/* ══════════════════════════════════════
-   OVERLAY BLUR (desktop left side)
-══════════════════════════════════════ */
-.map-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 1;
-  /* Gradiente: izquierda transparente → derecha oscura para el panel */
-  background: linear-gradient(
-    to right,
-    rgba(24,47,118,0.15) 0%,
-    rgba(24,47,118,0.15) 45%,
-    rgba(24,47,118,0.92) 55%,
-    rgba(24,47,118,0.98) 100%
-  );
-  pointer-events: none;
-}
-
-/* ══════════════════════════════════════
-   SCREENS CONTAINER
-══════════════════════════════════════ */
-.screens {
-  position: fixed;
-  inset: 0;
-  z-index: 2;
-  display: flex;
-  align-items: stretch;
-  justify-content: flex-end;
-}
-
-/* ══════════════════════════════════════
-   AUTH PANEL
-══════════════════════════════════════ */
-.auth-panel {
-  width: 100%;
-  max-width: 460px;
-  background: var(--blue-main);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 48px 44px;
-  position: relative;
-  overflow-y: auto;
-  box-shadow: -12px 0 48px rgba(0,0,0,0.4);
-}
-
-/* ── BRAND ── */
-.brand {
-  font-size: 32px;
-  font-weight: 800;
-  letter-spacing: 1px;
-  color: #fff;
-  margin-bottom: 36px;
-  line-height: 1;
-}
-.brand span { color: var(--green-light); }
-
-/* ── SCREEN (cada estado: login, register, forgot) ── */
-.screen { display: none; flex-direction: column; gap: 0; }
-.screen.active { display: flex; }
-
-/* ── TITLE ── */
-.screen-title {
-  font-size: 15px;
-  font-weight: 700;
-  color: #fff;
-  margin-bottom: 6px;
-}
-.screen-sub {
-  font-size: 12px;
-  color: var(--text-muted);
-  margin-bottom: 28px;
-  line-height: 1.5;
-}
-
-/* ── FORM FIELDS ── */
-.field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
-
-.field label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pale);
-  letter-spacing: .3px;
-}
-
-.field input {
-  padding: 13px 16px;
-  background: rgba(24,47,118,0.6);
-  border: 1.5px solid rgba(255,255,255,0.12);
-  border-radius: var(--radius-sm);
-  color: #fff;
-  font-size: 14px;
-  font-family: 'Montserrat', sans-serif;
-  outline: none;
-  transition: border-color var(--transition), background var(--transition);
-}
-.field input::placeholder { color: rgba(255,255,255,0.28); }
-.field input:focus {
-  border-color: var(--green);
-  background: rgba(24,47,118,0.8);
-}
-.field input.error { border-color: #ef4444; }
-
-.field-error {
-  font-size: 11px;
-  color: #fca5a5;
-  display: none;
-}
-.field-error.show { display: block; }
-
-/* ── PASSWORD WRAPPER ── */
-.pw-wrap { position: relative; }
-.pw-wrap input { width: 100%; padding-right: 44px; }
-.pw-toggle {
-  position: absolute;
-  right: 14px;
-  top: 50%;
-  transform: translateY(-50%);
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: rgba(255,255,255,0.4);
-  font-size: 16px;
-  line-height: 1;
-  padding: 0;
-  transition: color var(--transition);
-}
-.pw-toggle:hover { color: rgba(255,255,255,.8); }
-/* Esta página no carga shared.css: sin esto el icono medía 0 px y el botón
-   de ver la contraseña no se veía. */
-.pw-toggle .ic { display: block; width: 18px; height: 18px; fill: currentColor; }
-
-/* ── BUTTONS ── */
-.btn-primary {
-  width: 100%;
-  padding: 14px;
-  background: var(--green);
-  border: none;
-  border-radius: var(--radius-sm);
-  color: #fff;
-  font-family: 'Montserrat', sans-serif;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background var(--transition), transform .1s;
-  margin-top: 6px;
-  position: relative;
-  overflow: hidden;
-}
-.btn-primary:hover  { background: #16a34a; }
-.btn-primary:active { transform: scale(.98); }
-.btn-primary:disabled { background: #166534; opacity: .6; cursor: not-allowed; }
-
-/* Spinner dentro del botón */
-.btn-primary .spinner {
-  display: none;
-  width: 18px; height: 18px;
-  border: 2px solid rgba(255,255,255,.4);
-  border-top-color: #fff;
-  border-radius: 50%;
-  animation: spin .7s linear infinite;
-  margin: 0 auto;
-}
-.btn-primary.loading .btn-text { display: none; }
-.btn-primary.loading .spinner  { display: block; }
-
-@keyframes spin { to { transform: rotate(360deg); } }
-
-.btn-outline {
-  width: 100%;
-  padding: 13px;
-  background: transparent;
-  border: 1.5px solid rgba(255,255,255,0.3);
-  border-radius: var(--radius-sm);
-  color: #fff;
-  font-family: 'Montserrat', sans-serif;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: border-color var(--transition), background var(--transition);
-}
-.btn-outline:hover {
-  border-color: rgba(255,255,255,.6);
-  background: rgba(255,255,255,.06);
-}
-
-.btn-link {
-  background: none;
-  border: none;
-  color: var(--pale);
-  font-family: 'Montserrat', sans-serif;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  padding: 0;
-  transition: color var(--transition);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.btn-link:hover { color: var(--green-light); }
-
-/* ── DIVIDER ── */
-.divider {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 20px 0;
-}
-.divider::before,
-.divider::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: rgba(255,255,255,0.12);
-}
-.divider span { font-size: 11px; color: rgba(255,255,255,.3); }
-
-/* ── BACK LINK ── */
-.back-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 24px;
-  cursor: pointer;
-  width: fit-content;
-}
-.back-row span {
-  font-size: 12px;
-  color: var(--text-muted);
-  font-weight: 500;
-  transition: color var(--transition);
-}
-.back-row:hover span { color: #fff; }
-.back-arrow {
-  font-size: 16px;
-  color: var(--text-muted);
-  transition: color var(--transition);
-  line-height: 1;
-}
-.back-row:hover .back-arrow { color: #fff; }
-
-/* ── FORGOT LINK ROW ── */
-.forgot-row {
-  text-align: center;
-  margin: 6px 0 16px;
-}
-
-/* ── SUCCESS STATE ── */
-.success-box {
-  background: rgba(34,197,94,0.12);
-  border: 1px solid rgba(34,197,94,0.3);
-  border-radius: var(--radius-sm);
-  padding: 14px 16px;
-  font-size: 12px;
-  color: var(--green-light);
-  line-height: 1.5;
-  display: none;
-  margin-bottom: 16px;
-}
-.success-box.show { display: block; }
-
-/* ── TERMS ── */
-.terms {
-  font-size: 10px;
-  color: rgba(255,255,255,.3);
-  text-align: center;
-  margin-top: 12px;
-  line-height: 1.5;
-}
-.terms a { color: var(--pale); text-decoration: underline; cursor: pointer; }
-
-/* ══════════════════════════════════════
-   TOAST NOTIFICATION
-══════════════════════════════════════ */
-.toast {
-  position: fixed;
-  bottom: 28px;
-  left: 50%;
-  transform: translateX(-50%) translateY(80px);
-  background: #1e293b;
-  border: 1px solid rgba(255,255,255,0.1);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 500;
-  padding: 12px 24px;
-  border-radius: 50px;
-  z-index: 100;
-  transition: transform .35s cubic-bezier(.34,1.56,.64,1);
-  white-space: nowrap;
-  pointer-events: none;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
-}
-.toast.show { transform: translateX(-50%) translateY(0); }
-/* El toast lleva icono + texto (ver showToast) */
-.toast { display: flex; align-items: center; gap: 9px; }
-.toast .ic { width: 16px; height: 16px; fill: currentColor; flex-shrink: 0; }
-.toast .ic-green  { fill: #4ade80; }
-.toast .ic-red    { fill: #ef4444; }
-.toast .ic-yellow { fill: #f59e0b; }
-.toast .ic-blue   { fill: #93c5fd; }
-.toast.toast-error  { border-color: rgba(239,68,68,.4); }
-.toast.toast-success{ border-color: rgba(34,197,94,.4); }
-
-/* ══════════════════════════════════════
-   RESPONSIVE — MOBILE
-══════════════════════════════════════ */
-@media (max-width: 640px) {
-  .map-overlay {
-    background: rgba(24,47,118,0.55);
-  }
-
-  .screens {
-    align-items: flex-end;
-    justify-content: stretch;
-  }
-
-  .auth-panel {
-    max-width: 100%;
-    width: 100%;
-    border-radius: 24px 24px 0 0;
-    padding: 32px 28px 40px;
-    box-shadow: 0 -12px 40px rgba(0,0,0,0.5);
-    max-height: 88vh;
-  }
-
-  .brand {
-    font-size: 26px;
-    margin-bottom: 24px;
-  }
-}
-
-/* ══════════════════════════════════════
-   ANIMACIÓN DE TRANSICIÓN ENTRE SCREENS
-══════════════════════════════════════ */
-@keyframes fadeUp {
-  from { opacity:0; transform:translateY(12px); }
-  to   { opacity:1; transform:translateY(0); }
-}
-.screen.active { animation: fadeUp .3s ease; }
-</style>
-<link rel="stylesheet" href="mobile.css?v=b0a034c6"/>
+<title>Iniciar sesión · RutaLimpia</title>
+<link rel="icon" href="rutalimpia-logo.png"/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css"/>
+<link rel="stylesheet" href="v2-tokens.css?v=ecb31168"/>
+<link rel="stylesheet" href="v2-components.css?v=ecb31168"/>
+<link rel="stylesheet" href="v2-acceso.css?v=ecb31168"/>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
 <!-- rl-hints:start -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin/>
 <link rel="preconnect" href="https://psbxfrwcubgwmycztiqu.supabase.co" crossorigin/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link rel="modulepreload" href="db.js?v=b0a034c6"/>
-<link rel="modulepreload" href="panel-client.js?v=b0a034c6"/>
-<link rel="modulepreload" href="events.js?v=b0a034c6"/>
-<link rel="modulepreload" href="service-stats.js?v=b0a034c6"/>
-<link rel="modulepreload" href="icons.js?v=b0a034c6"/>
+<link rel="modulepreload" href="db.js?v=ecb31168"/>
+<link rel="modulepreload" href="panel-client.js?v=ecb31168"/>
+<link rel="modulepreload" href="events.js?v=ecb31168"/>
+<link rel="modulepreload" href="service-stats.js?v=ecb31168"/>
+<link rel="modulepreload" href="v2-map-style.js?v=ecb31168"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/+esm"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/functions-js@2.116.0/+esm"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/realtime-js@2.116.0/+esm"/>
@@ -416,270 +41,266 @@ html, body {
 <!-- rl-hints:end -->
 </head>
 <body>
+<main class="auth">
+  <section class="auth-form">
+    <div class="auth-top">
+      <a class="auth-brand" href="acceso.html" aria-label="RutaLimpia"><img src="rutalimpia-logo.png" alt=""/><span>ruta<b>limpia</b><i></i></span></a>
+      <button class="icon-btn" data-theme-toggle type="button"></button>
+    </div>
 
-<!-- MAPA DE FONDO -->
-<div id="map"></div>
-<div class="map-overlay"></div>
-
-<!-- PANEL DE AUTH -->
-<div class="screens">
-  <div class="auth-panel">
-
-    <!-- BRAND -->
-    <div class="brand">RUTA<span>LIMPIA</span></div>
-
-    <!-- ══ SCREEN 1: LOGIN ══ -->
-    <div class="screen active" id="screen-login">
-      <div class="screen-title">Iniciar sesión</div>
-      <div class="screen-sub">Bienvenido de vuelta. Ingresa tus credenciales para continuar.</div>
-    <a href="demo/page-4.html" style="color:inherit;text-decoration:underline">Probar el panel completo con datos de ejemplo</a>
-
-      <div class="field">
-        <label>Correo electrónico</label>
-        <input type="email" id="login-email" placeholder="Tu correo municipal" autocomplete="username"/>
-        <span class="field-error" id="login-email-err">Ingresa un correo válido.</span>
-      </div>
-
-      <div class="field">
-        <label>Contraseña</label>
-        <div class="pw-wrap">
-          <input type="password" id="login-pw" placeholder="••••••••"/>
-          <button class="pw-toggle" onclick="togglePw('login-pw', this)" tabindex="-1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg></button>
+    <!-- 1 · Iniciar sesión -->
+    <div class="auth-card" data-screen="login">
+      <div><h1>Inicia sesión</h1><p class="muted" id="login-sub">Panel del municipio para seguir la recolección</p></div>
+      <div class="notice crit" id="login-alert" hidden role="alert"><i data-lucide="circle-alert"></i><div id="login-alert-t"></div></div>
+      <form class="form" id="f-login" novalidate>
+        <label class="field"><span>Correo</span><input class="input" type="email" id="login-email" autocomplete="username" placeholder="nombre@municipio.gob.mx"/><small class="err" hidden></small></label>
+        <div class="field">
+          <div class="lbl-row"><label for="login-pw">Contraseña</label><button type="button" class="link-btn" data-go="recover">¿Olvidaste tu contraseña?</button></div>
+          <div class="input-wrap"><input class="input" type="password" id="login-pw" autocomplete="current-password"/><button type="button" class="icon-btn" data-eye="login-pw" aria-label="Mostrar contraseña"><i data-lucide="eye"></i></button></div>
+          <small class="err" hidden></small>
         </div>
-        <span class="field-error" id="login-pw-err">Ingresa tu contraseña.</span>
-      </div>
-
-      <div class="forgot-row">
-        <button class="btn-link" onclick="goTo('screen-forgot')">¿Olvidaste tu contraseña?</button>
-      </div>
-
-      <button class="btn-primary" id="btn-login" onclick="doLogin()">
-        <span class="btn-text">Iniciar sesión</span>
-        <div class="spinner"></div>
-      </button>
-
-      <p class="terms">Acceso restringido a cuentas ya registradas por el administrador.</p>
+        <button class="btn primary block lg" type="submit" id="btn-login">Entrar</button>
+      </form>
+      <div class="auth-alt"><span class="muted">¿Quieres conocer el panel?</span><a class="link-btn" href="demo/page-4.html">Ver la demostración con datos de ejemplo <i data-lucide="arrow-right"></i></a></div>
     </div>
 
-    <!-- ══ SCREEN 3: RECUPERAR CONTRASEÑA ══ -->
-    <form class="screen" id="screen-password">
-      <div class="screen-title">Elige tu contraseña</div>
-      <div class="field"><label for="new-password">Nueva contraseña, mínimo 12 caracteres</label>
-        <input id="new-password" type="password" minlength="12" required autocomplete="new-password"></div>
-      <button class="btn-primary" type="submit">Guardar y entrar</button>
-    </form>
-    <div class="screen" id="screen-forgot">
-      <div class="back-row" onclick="goTo('screen-login')">
-        <span class="back-arrow">←</span>
-        <span>Volver al inicio de sesión</span>
-      </div>
-
-      <div class="screen-title">Recuperar contraseña</div>
-      <div class="screen-sub">Te enviaremos un enlace a tu correo para restablecer tu contraseña.</div>
-
-      <div class="success-box" id="forgot-success">
-        <svg class="ic ic-green" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg> Enlace enviado. Revisa tu bandeja de entrada (y la carpeta de spam).
-      </div>
-
-      <div class="field" id="forgot-field">
-        <label>Correo electrónico</label>
-        <input type="email" id="forgot-email" placeholder="Tu correo municipal" autocomplete="username"/>
-        <span class="field-error" id="forgot-email-err">Ingresa un correo válido.</span>
-      </div>
-
-      <button class="btn-primary" id="btn-forgot" onclick="doForgot()">
-        <span class="btn-text">Enviar enlace</span>
-        <div class="spinner"></div>
-      </button>
+    <!-- 2 · Recuperar contraseña -->
+    <div class="auth-card" data-screen="recover" hidden>
+      <button class="link-btn back" type="button" data-go="login"><i data-lucide="arrow-left"></i>Volver</button>
+      <div><h1>Recupera tu acceso</h1><p class="muted">Te enviamos un enlace para que elijas una contraseña nueva.</p></div>
+      <div class="notice crit" id="recover-alert" hidden role="alert"><i data-lucide="circle-alert"></i><div id="recover-alert-t"></div></div>
+      <form class="form" id="f-recover" novalidate>
+        <label class="field"><span>Correo de tu cuenta</span><input class="input" type="email" id="forgot-email" autocomplete="username" placeholder="nombre@municipio.gob.mx"/><small class="err" hidden></small></label>
+        <button class="btn primary block lg" type="submit" id="btn-forgot">Enviar enlace</button>
+      </form>
     </div>
 
-  </div>
-</div>
+    <!-- 3 · Enlace enviado -->
+    <div class="auth-card" data-screen="sent" hidden>
+      <span class="big-ico good"><i data-lucide="mail-check"></i></span>
+      <div><h1>Revisa tu correo</h1><p class="muted">Si <b id="sent-to">tu correo</b> está registrado, te llegó un enlace. Vence en 1 hora. Revisa también la carpeta de correo no deseado.</p></div>
+      <button class="btn block lg" type="button" data-go="login">Volver a iniciar sesión</button>
+      <button class="link-btn" type="button" id="btn-resend">¿No llegó? Enviar de nuevo</button>
+    </div>
 
-<!-- TOAST -->
-<div class="toast" id="toast"></div>
+    <!-- 4 · Elegir contraseña nueva (se abre desde el enlace del correo) -->
+    <div class="auth-card" data-screen="nueva" hidden>
+      <div><h1>Elige tu contraseña</h1><p class="muted" id="new-for">Para tu cuenta del panel</p></div>
+      <form class="form" id="f-new" novalidate>
+        <div class="field"><label for="new-password">Contraseña nueva</label><div class="input-wrap"><input class="input" type="password" id="new-password" autocomplete="new-password" minlength="12"/><button type="button" class="icon-btn" data-eye="new-password" aria-label="Mostrar contraseña"><i data-lucide="eye"></i></button></div>
+          <div class="strength" aria-hidden="true"><span></span><span></span><span></span></div>
+          <ul class="rules" id="n-rules"><li data-r="len"><i data-lucide="circle"></i>Al menos 12 caracteres</li><li data-r="mix"><i data-lucide="circle"></i>Letras y números</li></ul>
+        </div>
+        <label class="field"><span>Repite la contraseña</span><input class="input" type="password" id="new-password2" autocomplete="new-password"/><small class="err" hidden></small></label>
+        <button class="btn primary block lg" type="submit" id="btn-new">Guardar y entrar</button>
+      </form>
+    </div>
 
-<!-- LEAFLET -->
-<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+    <p class="auth-foot muted">Solo para el personal autorizado del municipio. Los vecinos usan la app RutaLimpia.</p>
+  </section>
+
+  <aside class="auth-side" aria-hidden="true">
+    <div id="auth-map"></div>
+    <div class="auth-overlay">
+      <span class="chip info">Panel municipal · Michoacán</span>
+      <h2>La recolección de tu municipio, en vivo</h2>
+      <ul>
+        <li><i data-lucide="map"></i>Dónde va cada camión y cuánto le falta</li>
+        <li><i data-lucide="message-square-warning"></i>Quejas de vecinos con folio y seguimiento</li>
+        <li><i data-lucide="sparkles"></i>Rutas que mejoran con cada recorrido</li>
+      </ul>
+    </div>
+  </aside>
+</main>
+<div class="toast" id="rl-toast"></div>
+
 <script type="module">
-import { sb, signIn, resetPassword, getSession } from './db.js?v=b0a034c6';
-import { icon } from './icons.js?v=b0a034c6';
+import { sb, signIn, resetPassword, getSession } from './db.js?v=ecb31168';
+import { mapStyleFor } from './v2-map-style.js?v=ecb31168';
 
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const icons = () => window.lucide?.createIcons({ attrs: { 'aria-hidden': 'true' } });
 const local = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
 const panelHome = local ? 'page-1.html#rutas' : 'page-4.html';
-if (local) {
-  document.querySelector('#screen-login .screen-sub').textContent = 'Panel de pruebas local. Usa tu cuenta de administrador municipal.';
+if (local) $('#login-sub').textContent = 'Panel de pruebas local. Usa tu cuenta de administrador municipal.';
+
+/* ── Tema ── */
+const theme = () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem('rl_theme', t); } catch { /* modo privado */ }
+  const b = $('[data-theme-toggle]');
+  b.innerHTML = `<i data-lucide="${t === 'dark' ? 'sun' : 'moon'}"></i>`;
+  b.setAttribute('aria-label', t === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro');
+  icons();
+  document.dispatchEvent(new CustomEvent('rl-theme', { detail: t }));
 }
-let recovering = recoveryLinkOpened;
-sb.auth.onAuthStateChange(event => {
-  if (event === 'PASSWORD_RECOVERY') { recovering = true; goTo('screen-password'); }
-});
-getSession().then(session => {
-  if (recovering && session) goTo('screen-password');
-  else if (session) location.replace(panelHome);
-});
-document.getElementById('screen-password').addEventListener('submit', async event => {
-  event.preventDefault();
-  try {
-    if (!(await getSession())) throw new Error('Solicita otro enlace de acceso municipal.');
-    const input = document.getElementById('new-password');
-    const { error } = await sb.auth.updateUser({ password: input.value });
-    if (error) throw error;
-    input.value = '';
-    location.replace(panelHome);
-  } catch (err) { showToast(err.message, 'error'); }
-});
-/* ══════════════════════════════════════
-   MAPA
-══════════════════════════════════════ */
-if (window.L) {
-const map = L.map('map', {
-  center: [20.6597, -103.3496],
-  zoom: 14,
-  zoomControl: false,
-  dragging: false,
-  scrollWheelZoom: false,
-  doubleClickZoom: false,
-  keyboard: false,
-  touchZoom: false,
-});
+$('[data-theme-toggle]').onclick = () => setTheme(theme() === 'dark' ? 'light' : 'dark');
 
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  maxZoom: 19,
-}).addTo(map);
-}
-
-/* ══════════════════════════════════════
-   NAVEGACIÓN ENTRE SCREENS
-══════════════════════════════════════ */
-function goTo(id) {
-  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-  document.getElementById(id).classList.add('active');
-  // Limpia errores al cambiar de pantalla
-  document.querySelectorAll('.field-error').forEach(e => e.classList.remove('show'));
-  document.querySelectorAll('input').forEach(i => i.classList.remove('error'));
-}
-
-/* ══════════════════════════════════════
-   TOGGLE PASSWORD
-══════════════════════════════════════ */
-function togglePw(inputId, btn) {
-  const inp = document.getElementById(inputId);
-  const isText = inp.type === 'text';
-  inp.type = isText ? 'password' : 'text';
-  btn.innerHTML = icon(isText ? 'visibility' : 'visibility_off');
-}
-
-/* ══════════════════════════════════════
-   TOAST
-══════════════════════════════════════ */
-/* Mismo criterio que shared.js: el icono va aparte y el texto se escapa. */
-const TOAST_ICON = {
-  success: { name: 'check_circle', cls: 'ic-green'  },
-  error:   { name: 'error',        cls: 'ic-red'    },
-  warn:    { name: 'warning',      cls: 'ic-yellow' },
-  info:    { name: 'info',         cls: 'ic-blue'   },
-};
-const escapeToast = str => String(str ?? '').replace(/[&<>"']/g, c =>
-  ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
-
+/* ── Aviso corto ── */
 let toastTimer;
-function showToast(msg, type = '') {
-  const t = document.getElementById('toast');
-  const cfg = TOAST_ICON[type];
-  t.innerHTML = (cfg ? icon(cfg.name, { cls: cfg.cls }) : '') + `<span>${escapeToast(msg)}</span>`;
-  t.className = `toast toast-${type} show`;
+function toast(msg) {
+  const t = $('#rl-toast');
+  t.textContent = msg;
+  t.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
 }
 
-/* ══════════════════════════════════════
-   VALIDACIONES
-══════════════════════════════════════ */
-function validateEmail(val) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val); }
+/* ── Pantallas: login, recover, sent, nueva ── */
+function go(name) {
+  $$('[data-screen]').forEach(s => { s.hidden = s.dataset.screen !== name; });
+  $$('.notice').forEach(n => { n.hidden = true; });
+  $$('.err').forEach(e => { e.hidden = true; });
+  $$('.input.invalid').forEach(i => i.classList.remove('invalid'));
+  $(`[data-screen="${name}"] input`)?.focus({ preventScroll: true });
+}
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-go]');
+  if (g) { e.preventDefault(); go(g.dataset.go); }
+  const eye = e.target.closest('[data-eye]');
+  if (eye) {
+    const i = document.getElementById(eye.dataset.eye), show = i.type === 'password';
+    i.type = show ? 'text' : 'password';
+    eye.innerHTML = `<i data-lucide="${show ? 'eye-off' : 'eye'}"></i>`;
+    eye.setAttribute('aria-label', show ? 'Ocultar contraseña' : 'Mostrar contraseña');
+    icons();
+  }
+});
 
-function setError(inputId, errId, show) {
-  document.getElementById(inputId).classList.toggle('error', show);
-  document.getElementById(errId).classList.toggle('show', show);
+/* ── Validación por campo ── */
+const fieldErr = (input, msg) => {
+  const e = input.closest('.field').querySelector('.err');
+  input.classList.toggle('invalid', !!msg);
+  input.setAttribute('aria-invalid', String(!!msg));
+  if (e) { e.textContent = msg || ''; e.hidden = !msg; }
+  return !msg;
+};
+const isMail = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+function alertIn(id, text) { $(`#${id}-t`).textContent = text; $(`#${id}`).hidden = false; icons(); }
+$$('.input').forEach(i => i.addEventListener('input', () => fieldErr(i, '')));
+const busy = (btn, on, label) => { btn.disabled = on; if (label) btn.textContent = label; };
+
+/* Supabase responde en inglés; aquí se traduce lo más común. */
+function friendly(err, fallback) {
+  const m = String(err?.message || '');
+  if (/invalid login credentials/i.test(m)) return 'Correo o contraseña incorrectos. Revisa que estén bien escritos.';
+  if (/email not confirmed/i.test(m)) return 'Esta cuenta todavía no confirma su correo.';
+  if (/rate limit|too many/i.test(m)) return 'Demasiados intentos seguidos. Espera unos minutos y vuelve a intentar.';
+  if (/failed to fetch|network|timeout|tiempo/i.test(m)) return 'No hay conexión con el servidor. Revisa tu internet y vuelve a intentar.';
+  return m || fallback;
 }
 
-/* ── Helpers de UI ── */
-function setLoading(btn, on) {
-  btn.classList.toggle('loading', on);
-  btn.disabled = on;
+/* ── Sesión y enlace de recuperación ── */
+let recovering = recoveryLinkOpened;
+function showNewPassword(session) {
+  go('nueva');
+  if (session?.user?.email) {
+    const p = $('#new-for'), b = document.createElement('b');
+    b.textContent = session.user.email;
+    p.replaceChildren('Para ', b);
+  }
 }
+sb.auth.onAuthStateChange((event, session) => {
+  if (event === 'PASSWORD_RECOVERY') { recovering = true; showNewPassword(session); }
+});
+getSession().then(session => {
+  if (recovering && session) showNewPassword(session);
+  else if (session) location.replace(panelHome);
+}).catch(() => { /* sin sesión: se queda en el formulario */ });
 
-// Exponer funciones para onclick en HTML
-window.goTo         = goTo;
-window.togglePw     = togglePw;
-window.showToast    = showToast;
-window.setError     = setError;
-window.validateEmail = validateEmail;
-
-/* ══════════════════════════════════════
-   LOGIN
-══════════════════════════════════════ */
-window.doLogin = async function() {
-  const email = document.getElementById('login-email').value.trim();
-  const pw    = document.getElementById('login-pw').value;
-  let ok = true;
-
-  if (!validateEmail(email)) { setError('login-email','login-email-err', true); ok = false; }
-  else setError('login-email','login-email-err', false);
-
-  if (!pw) { setError('login-pw','login-pw-err', true); ok = false; }
-  else setError('login-pw','login-pw-err', false);
-
-  if (!ok) return;
-
-  const btn = document.getElementById('btn-login');
-  setLoading(btn, true);
+/* ── Entrar ── */
+$('#f-login').onsubmit = async e => {
+  e.preventDefault();
+  $('#login-alert').hidden = true;
+  const m = $('#login-email'), p = $('#login-pw');
+  const email = m.value.trim();
+  const ok1 = fieldErr(m, !email ? 'Escribe tu correo' : !isMail(email) ? 'Ese correo no parece válido' : '');
+  const ok2 = fieldErr(p, !p.value ? 'Escribe tu contraseña' : '');
+  if (!ok1 || !ok2) return (ok1 ? p : m).focus();
+  const b = $('#btn-login');
+  busy(b, true, 'Entrando…');
   try {
-    await signIn(email, pw);
-    showToast('Sesión iniciada', 'success');
-    setTimeout(() => window.location.href = panelHome, 700);
+    await signIn(email, p.value);
+    location.href = panelHome;
   } catch (err) {
-    showToast(err.message || 'Credenciales incorrectas', 'error');
-  } finally {
-    setLoading(btn, false);
+    alertIn('login-alert', friendly(err, 'No se pudo iniciar sesión.'));
+    busy(b, false, 'Entrar');
   }
 };
 
-/* ══════════════════════════════════════
-   RECUPERAR CONTRASEÑA
-══════════════════════════════════════ */
-window.doForgot = async function() {
-  const email = document.getElementById('forgot-email').value.trim();
-
-  if (!validateEmail(email)) {
-    setError('forgot-email','forgot-email-err', true);
-    return;
-  }
-  setError('forgot-email','forgot-email-err', false);
-
-  const btn = document.getElementById('btn-forgot');
-  setLoading(btn, true);
+/* ── Recuperar contraseña ── */
+async function sendLink(email, btn, label) {
+  busy(btn, true, 'Enviando…');
   try {
     await resetPassword(email);
-    document.getElementById('forgot-success').classList.add('show');
-    document.getElementById('forgot-field').style.display = 'none';
-    btn.style.display = 'none';
-    showToast('Enlace enviado', 'success');
+    $('#sent-to').textContent = email;
+    go('sent');
+    return true;
   } catch (err) {
-    showToast(err.message || 'Error al enviar el enlace', 'error');
-    setLoading(btn, false);
+    alertIn('recover-alert', friendly(err, 'No se pudo enviar el enlace.'));
+    return false;
+  } finally { busy(btn, false, label); }
+}
+$('#f-recover').onsubmit = e => {
+  e.preventDefault();
+  const m = $('#forgot-email'), email = m.value.trim();
+  if (!fieldErr(m, !email ? 'Escribe el correo de tu cuenta' : !isMail(email) ? 'Ese correo no parece válido' : '')) return m.focus();
+  sendLink(email, $('#btn-forgot'), 'Enviar enlace');
+};
+$('#btn-resend').onclick = async () => {
+  const email = $('#sent-to').textContent;
+  if (!isMail(email)) return go('recover');
+  const b = $('#btn-resend');
+  busy(b, true, 'Enviando…');
+  try { await resetPassword(email); toast('Enlace enviado otra vez'); }
+  catch (err) { toast(friendly(err, 'No se pudo enviar el enlace.')); }
+  finally { busy(b, false, '¿No llegó? Enviar de nuevo'); }
+};
+
+/* ── Contraseña nueva ── */
+$('#new-password').oninput = e => {
+  const v = e.target.value, len = v.length >= 12, mix = /[a-z]/i.test(v) && /\d/.test(v);
+  $('#n-rules [data-r=len]').classList.toggle('ok', len);
+  $('#n-rules [data-r=mix]').classList.toggle('ok', mix);
+  $$('#n-rules li').forEach(li => { li.querySelector('svg, i')?.remove(); li.insertAdjacentHTML('afterbegin', `<i data-lucide="${li.classList.contains('ok') ? 'check-circle-2' : 'circle'}"></i>`); });
+  $('.strength').dataset.l = !v ? 0 : len && mix ? 3 : len || mix ? 2 : 1;
+  icons();
+};
+$('#f-new').onsubmit = async e => {
+  e.preventDefault();
+  const a = $('#new-password'), b = $('#new-password2');
+  if (a.value.length < 12) { a.classList.add('invalid'); a.focus(); return; }
+  if (!fieldErr(b, a.value !== b.value ? 'Las contraseñas no coinciden' : '')) return b.focus();
+  const btn = $('#btn-new');
+  busy(btn, true, 'Guardando…');
+  try {
+    if (!(await getSession())) throw new Error('El enlace ya venció. Solicita otro desde «¿Olvidaste tu contraseña?».');
+    const { error } = await sb.auth.updateUser({ password: a.value });
+    if (error) throw error;
+    a.value = b.value = '';
+    location.replace(panelHome);
+  } catch (err) {
+    toast(friendly(err, 'No se pudo guardar la contraseña.'));
+    busy(btn, false, 'Guardar y entrar');
   }
 };
 
-/* ── Enter para submit ── */
-document.addEventListener('keydown', e => {
-  if (e.key !== 'Enter') return;
-  const active = document.querySelector('.screen.active');
-  if (!active) return;
-  const id = active.id;
-  if (id === 'screen-login')    doLogin();
-  if (id === 'screen-forgot')   doForgot();
-});
+/* ── Mapa de fondo (solo pantallas anchas; sin datos, es decorativo) ── */
+function startMap() {
+  if (getComputedStyle($('.auth-side')).display === 'none' || !window.maplibregl) return;
+  const map = new maplibregl.Map({ container: 'auth-map', style: mapStyleFor(theme()), center: [-102.722, 20.058], zoom: 14.3, interactive: false, attributionControl: { compact: true } });
+  document.addEventListener('rl-theme', () => map.setStyle(mapStyleFor(theme())));
+}
+const ml = document.createElement('script');
+ml.src = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js';
+ml.onload = startMap;
+document.head.append(ml);
+
+go(recovering ? 'nueva' : 'login');
+setTheme(theme());
+window.addEventListener('load', icons);
 </script>
 </body>
 </html>
