@@ -1,0 +1,902 @@
+/* Mapa en vivo · estilos propios con los colores del diseño nuevo (antes en <style>) */
+/* ── Mapa ── */
+.map-wrap {
+  flex: 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+}
+/* El mapa y todo lo que flota encima viven en su propio contexto, para que la
+   barra de filtros y las alertas ocupen su espacio sin taparlo. */
+.map-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+#map {
+  flex: 1;
+  min-height: 0;
+  z-index: 1;
+  background: #05070d;
+}
+
+/* ── Filtros de incidencia ── */
+.map-filters {
+  display: flex; align-items: center; gap: 6px;
+  padding: 8px 12px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+.mf-label {
+  font-size: 9px; font-weight: 700; color: var(--text-2);
+  text-transform: uppercase; letter-spacing: .5px;
+  white-space: nowrap; padding-right: 4px; flex-shrink: 0;
+}
+.inc-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-family: inherit; font-size: 11px; font-weight: 600;
+  padding: 6px 11px; border-radius: 20px; cursor: pointer;
+  background: var(--bg-raised); border: 1px solid var(--border);
+  color: var(--text-2); white-space: nowrap; flex-shrink: 0;
+  transition: all var(--transition);
+}
+.inc-chip:hover { border-color: var(--border-md); color: var(--text-1); }
+.inc-chip.active { color: #fff; border-color: currentColor; }
+.inc-chip .chip-count {
+  font-size: 10px; font-weight: 800; min-width: 16px; text-align: center;
+  padding: 1px 5px; border-radius: 10px; background: color-mix(in srgb, var(--ink-1) 12%, transparent);
+}
+/* .empty también es la clase del aviso «sin datos» del diseño nuevo: aquí solo atenúa */
+.inc-chip.empty { opacity: .45; display: inline-flex; padding: 6px 11px; text-align: left; justify-items: normal; }
+
+/* ── Franja de alerta (camiones pausados / bloqueos) ── */
+.alert-strip {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 9px 12px;
+  background: rgba(245,158,11,.10);
+  border-bottom: 1px solid rgba(245,158,11,.30);
+  flex-shrink: 0;
+}
+.alert-strip[hidden] { display: none; }
+.alert-strip.danger { background: rgba(239,68,68,.10); border-bottom-color: rgba(239,68,68,.32); }
+.as-title { font-size: 11px; font-weight: 800; color: var(--yellow); white-space: nowrap; }
+.alert-strip.danger .as-title { color: var(--crit-ink); }
+.as-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-family: inherit; font-size: 11px; font-weight: 700;
+  padding: 5px 11px; border-radius: 20px; cursor: pointer;
+  background: rgba(0,0,0,.25); border: 1px solid color-mix(in srgb, var(--ink-1) 18%, transparent);
+  color: var(--text-1); transition: all var(--transition);
+}
+.as-pill:hover { background: rgba(0,0,0,.45); border-color: color-mix(in srgb, var(--ink-1) 35%, transparent); }
+.as-pill .as-when { font-weight: 500; color: var(--text-2); }
+
+/* Marcador con alerta: anillo que late alrededor del camión */
+@keyframes markerPulse {
+  0%   { box-shadow: 0 0 0 0 rgba(245,158,11,.65); }
+  70%  { box-shadow: 0 0 0 12px rgba(245,158,11,0); }
+  100% { box-shadow: 0 0 0 0 rgba(245,158,11,0); }
+}
+@keyframes markerPulseRed {
+  0%   { box-shadow: 0 0 0 0 rgba(239,68,68,.7); }
+  70%  { box-shadow: 0 0 0 12px rgba(239,68,68,0); }
+  100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); }
+}
+/* La FORMA del marcador vive aquí, no en JavaScript: al pintarlo solo se
+   cambian el color y el resalte, así nunca se pierde el círculo. */
+.veh-marker {
+  position: relative;
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  border: 2.5px solid #fff;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  transition: width .15s ease, height .15s ease;
+}
+.veh-marker svg { width: 14px; height: 14px; fill: #fff; display: block; }
+.veh-marker.selected { width: 32px; height: 32px; }
+.veh-marker.selected svg { width: 16px; height: 16px; }
+.veh-marker.alert-pause   { animation: markerPulse 1.8s ease-out infinite; }
+.veh-marker.alert-blocked { animation: markerPulseRed 1.5s ease-out infinite; }
+.veh-marker .mk-badge {
+  position: absolute; top: -7px; right: -7px;
+  width: 16px; height: 16px; border-radius: 50%;
+  background: #f59e0b; color: #1a1000;
+  font-size: 9px; line-height: 16px; text-align: center; font-weight: 800;
+  border: 1.5px solid #0b1220; pointer-events: none;
+}
+.veh-marker.alert-blocked .mk-badge { background: #ef4444; color: #fff; }
+
+/* Cabeza de la reproducción: el mismo camión del mapa, pero con anillo ámbar.
+   Mientras se reproduce, la posición ACTUAL de ese vehículo sigue dibujada
+   aparte; el anillo es lo que distingue "por dónde iba" de "dónde está". */
+.pb-truck {
+  position: relative;
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  border: 2.5px solid var(--warn-ink);
+  background: #0b1220;
+  box-shadow: 0 0 0 4px rgba(250,204,21,.22), 0 2px 8px rgba(0,0,0,.55);
+  display: flex; align-items: center; justify-content: center;
+  pointer-events: none;
+}
+.pb-truck svg { width: 16px; height: 16px; fill: #fff; display: block; }
+/* El icono es una vista lateral: girarlo con el rumbo lo dejaría boca abajo
+   rumbo al oeste. Se espeja en horizontal, que es como se lee natural. */
+.pb-truck.facing-left svg { transform: scaleX(-1); }
+
+/* Aviso de pausa dentro de la tarjeta del camión en la barra lateral */
+.vcard-alert {
+  display: flex; align-items: center; gap: 5px;
+  margin-top: 6px; padding: 4px 7px; border-radius: 5px;
+  font-size: 9px; font-weight: 700;
+  background: rgba(245,158,11,.16); color: #fcd34d;
+}
+.vcard-alert.blocked { background: rgba(239,68,68,.16); color: var(--crit-ink); }
+.maplibregl-ctrl-attrib { font-size: 9px !important; }
+.maplibregl-ctrl-group {
+  background: var(--surface) !important;
+  border: 1px solid color-mix(in srgb, var(--ink-1) 10%, transparent) !important;
+  box-shadow: 0 2px 12px rgba(0,0,0,.4) !important;
+}
+.maplibregl-ctrl-group button { background: transparent !important; }
+.maplibregl-ctrl-group button:hover { background: var(--surface-2) !important; }
+.maplibregl-ctrl-icon { filter: invert(1) brightness(1.3); }
+
+/* ── Botones flotantes ── */
+.map-actions {
+  position: absolute;
+  top: 14px; right: 14px;
+  z-index: 10;
+  display: flex;
+  gap: 8px;
+}
+
+/* ── Panel de vehículo ── */
+#vehicle-panel {
+  position: absolute;
+  /* bottom:auto -> el panel mide lo que mide su contenido. Con bottom:0 se
+     estiraba siempre a toda la altura y sobraba fondo azul. */
+  top: 0; right: 0; bottom: auto;
+  max-height: 100%;
+  width: 300px;
+  background: var(--bg-sidebar);
+  border-left: 1px solid var(--border);
+  z-index: 20;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  transform: translateX(100%);
+  transition: transform .3s cubic-bezier(.4,0,.2,1);
+  /* Sin scroll: el contenido se reparte en pestañas y cada una cabe entera. */
+  overflow: hidden;
+}
+#vehicle-panel.open { transform: translateX(0); }
+.vp-header { display: flex; align-items: center; justify-content: space-between; }
+.vp-title  { font-size: 14px; font-weight: 700; }
+.vp-close  { width:28px; height:28px; border-radius:6px; background:color-mix(in srgb, var(--ink-1) 10%, transparent); border:1px solid var(--border-md); color:color-mix(in srgb, var(--ink-1) 60%, transparent); font-size:13px; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all var(--transition); }
+.vp-close:hover { background:color-mix(in srgb, var(--ink-1) 18%, transparent); color:#fff; }
+
+.vp-avatar-row { display:flex; align-items:center; gap:12px; }
+.vp-avatar { width:52px; height:52px; border-radius:50%; background:color-mix(in srgb, var(--ink-1) 10%, transparent); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.vp-avatar svg { width:30px; height:30px; fill:color-mix(in srgb, var(--ink-1) 60%, transparent); }
+.vp-id   { font-size:16px; font-weight:800; }
+.vp-ruta { font-size:11px; color:color-mix(in srgb, var(--ink-1) 50%, transparent); margin-top:2px; }
+.vp-status { display:inline-flex; align-items:center; gap:5px; font-size:10px; font-weight:700; padding:4px 10px; border-radius:20px; margin-top:4px; }
+.vp-status.green { background:var(--green-dim); color:var(--green-light); }
+.vp-status.red   { background:rgba(239,68,68,.15); color:var(--red); }
+.vp-status.gray  { background:rgba(71,85,105,.3); color:var(--ink-3); }
+
+.vp-section { display:flex; flex-direction:column; gap:8px; }
+.vp-section-title { font-size:10px; font-weight:700; color:color-mix(in srgb, var(--ink-1) 40%, transparent); text-transform:uppercase; letter-spacing:.5px; }
+.vp-row { display:flex; justify-content:space-between; align-items:center; font-size:11px; padding:8px 10px; background:color-mix(in srgb, var(--ink-1) 5%, transparent); border-radius:6px; }
+.vp-row-label { color:color-mix(in srgb, var(--ink-1) 45%, transparent); }
+.vp-row-val   { font-weight:600; }
+
+.vp-gauge-row { display:flex; gap:8px; }
+.vp-gauge { flex:1; background:color-mix(in srgb, var(--ink-1) 5%, transparent); border-radius:8px; padding:8px; display:flex; flex-direction:column; align-items:center; gap:4px; }
+.vp-gauge svg { width:52px; height:52px; }
+.vp-gauge-label { font-size:9px; color:color-mix(in srgb, var(--ink-1) 40%, transparent); text-align:center; }
+
+.vp-actions { display:flex; gap:8px; margin-top:auto; }
+.vp-btn { flex:1; padding:10px; border-radius:var(--radius-sm); font-family:inherit; font-size:11px; font-weight:700; cursor:pointer; transition:all var(--transition); }
+.vp-btn.primary { background:var(--green); border:none; color:#fff; }
+.vp-btn.primary:hover { background:#16a34a; }
+.vp-btn.outline { background:transparent; border:1px solid var(--border-md); color:#fff; }
+.vp-btn.outline:hover { background:color-mix(in srgb, var(--ink-1) 8%, transparent); }
+
+/* ── Vehicles list ── */
+.vehicles-list { display:flex; flex-direction:column; gap:6px; overflow-y:auto; flex:1; }
+
+/* ══ Panel minimizado ══
+   Al minimizar, el panel se va del todo y queda esta pastilla: el mapa se ve
+   entero pero sigue claro qué camión está seleccionado y cómo volver. */
+.vp-mini {
+  position:absolute; top:14px; right:14px; z-index:22;
+  display:flex; align-items:center; gap:9px;
+  padding:8px 12px 8px 9px; border-radius:22px;
+  background:color-mix(in srgb, var(--surface) 94%, transparent); border:1.5px solid var(--mini-color, var(--green));
+  color:#fff; font-family:inherit; font-size:12px; font-weight:800;
+  cursor:pointer; white-space:nowrap;
+  box-shadow:0 4px 18px rgba(0,0,0,.55);
+  transition:background var(--transition);
+  /* Solo se anima la opacidad: la pastilla se coloca con `right`, así que
+     animar transform la dejaba desplazada si la animación no llegaba a
+     terminar (pestaña en segundo plano, animaciones reducidas…). */
+  animation:miniIn .22s ease-out;
+}
+.vp-mini[hidden] { display:none; }
+.vp-mini:hover  { background:rgba(20,32,58,.98); }
+.vp-mini:active { filter:brightness(.9); }
+@keyframes miniIn { from { opacity:0; } to { opacity:1; } }
+
+.vp-mini-dot {
+  width:26px; height:26px; border-radius:50%; flex-shrink:0;
+  background:var(--mini-color, var(--green));
+  display:flex; align-items:center; justify-content:center;
+}
+.vp-mini-dot .ic { width:14px; height:14px; fill:#fff; }
+.vp-mini-txt  { display:flex; flex-direction:column; align-items:flex-start; line-height:1.25; }
+.vp-mini-sub  { font-size:9px; font-weight:500; color:color-mix(in srgb, var(--ink-1) 50%, transparent); }
+.vp-mini-open { color:color-mix(in srgb, var(--ink-1) 45%, transparent); display:flex; }
+.vp-mini-open .ic { width:15px; height:15px; }
+
+@media (max-width:768px) {
+  .vp-mini { top:auto; bottom:calc(var(--bottom-nav-h) + 12px); right:12px; font-size:11px; }
+}
+
+/* ══ Pestañas del panel del vehículo ══ */
+.vp-head-txt { min-width:0; }
+.vp-tabs {
+  display:flex; gap:2px; padding:3px;
+  background:rgba(0,0,0,.28); border-radius:9px; flex-shrink:0;
+}
+.vp-tab {
+  flex:1; min-width:0; padding:7px 4px; border:none; border-radius:6px;
+  background:transparent; color:color-mix(in srgb, var(--ink-1) 50%, transparent);
+  font-family:inherit; font-size:10px; font-weight:700; cursor:pointer;
+  transition:all var(--transition); position:relative;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.vp-tab:hover  { color:#fff; }
+.vp-tab.active { background:color-mix(in srgb, var(--ink-1) 14%, transparent); color:#fff; }
+.vp-tab-badge {
+  display:inline-block; margin-left:4px; padding:0 4px; border-radius:8px;
+  background:var(--red); color:#fff; font-size:8px; line-height:13px; font-weight:800;
+}
+.vp-tab-badge[hidden] { display:none; }
+
+/* Solo se muestra la hoja activa, y es ELLA la que define la altura.
+   Antes las hojas se apilaban en posición absoluta: no aportaban altura, el
+   panel se estiraba a toda la columna y con pocos eventos quedaba un bloque
+   azul vacío enorme debajo de la lista. */
+.vp-panes { display:flex; flex-direction:column; flex:0 1 auto; min-height:0; }
+.vp-pane {
+  display:none;
+  flex-direction:column; gap:9px;
+  min-height:0; overflow-y:auto;
+}
+.vp-pane.active { display:flex; animation:paneIn .18s ease-out; }
+@keyframes paneIn { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:none; } }
+
+.vp-field { display:flex; flex-direction:column; gap:4px; }
+.vp-field-lbl { font-size:9px; font-weight:700; color:color-mix(in srgb, var(--ink-1) 40%, transparent); text-transform:uppercase; letter-spacing:.4px; }
+.vp-select {
+  padding:7px 10px; border-radius:6px; font-family:inherit; font-size:11px;
+  background:color-mix(in srgb, var(--ink-1) 7%, transparent); border:1px solid var(--border-md);
+  color:var(--text-1); outline:none; cursor:pointer; width:100%;
+}
+.vp-select:focus { border-color:var(--green); }
+.vp-day-row { display:flex; gap:6px; align-items:stretch; }
+.vp-day-row .vp-select { flex:1; min-width:0; }
+.vp-day-nav {
+  width:30px; flex-shrink:0; border-radius:6px; cursor:pointer;
+  background:color-mix(in srgb, var(--ink-1) 7%, transparent); border:1px solid var(--border-md);
+  color:var(--text-1); font-family:inherit; font-size:15px; line-height:1;
+  transition:all var(--transition);
+}
+.vp-day-nav:hover:not(:disabled) { background:color-mix(in srgb, var(--ink-1) 16%, transparent); }
+.vp-day-nav:disabled { opacity:.3; cursor:not-allowed; }
+/* El calendario nativo se ve casi negro sobre el panel azul si no se invierte */
+#vp-date::-webkit-calendar-picker-indicator { filter:invert(1); opacity:.65; cursor:pointer; }
+#vp-date::-webkit-calendar-picker-indicator:hover { opacity:1; }
+#vp-date { color-scheme:dark; }
+.vp-field:has(#vp-window) .vp-select[disabled] { opacity:.5; cursor:not-allowed; }
+.vp-select option { background:var(--bg-surface); }
+
+/* La lista crece con sus elementos; solo se desplaza si de verdad no cabe. */
+.vp-events { max-height:none; flex:0 1 auto; }
+.vp-ev { flex-shrink:0; }
+
+/* ══ Camiones fuera de cuadro ══ */
+.offscreen-pins { position:absolute; inset:0; z-index:12; pointer-events:none; }
+.off-pin {
+  position:absolute; top:0; left:0;
+  display:flex; align-items:center; gap:5px;
+  padding:4px 9px 4px 6px; border-radius:20px;
+  background:color-mix(in srgb, var(--surface) 92%, transparent); border:1.5px solid var(--pin-color, #22c55e);
+  color:#fff; font-family:inherit; font-size:10px; font-weight:800;
+  cursor:pointer; pointer-events:auto; white-space:nowrap;
+  box-shadow:0 3px 12px rgba(0,0,0,.55);
+  transition:background var(--transition);
+}
+.off-pin:hover { background:rgba(20,32,58,.98); }
+.off-pin-arrow { display:inline-block; font-size:11px; line-height:1; color:var(--pin-color, #22c55e); }
+.off-pin-id    { letter-spacing:.2px; }
+.off-pin.paused  { border-color:#f59e0b; }
+.off-pin.paused .off-pin-arrow  { color:#f59e0b; }
+.off-pin.blocked { border-color:#ef4444; animation:markerPulseRed 1.5s ease-out infinite; }
+.off-pin.blocked .off-pin-arrow { color:#ef4444; }
+
+@media (max-width:768px) {
+  .off-pin { font-size:9px; padding:3px 7px 3px 5px; }
+}
+
+/* ══ Panel del vehículo: indicadores ══ */
+.vp-gauge-row { display:flex; gap:8px; }
+.vp-gauge svg { width:100%; height:auto; max-width:56px; }
+
+.vp-signals { display:flex; flex-direction:column; gap:7px; margin-top:2px; }
+.vp-signal  { display:flex; align-items:center; gap:8px; font-size:10px; }
+.vp-signal-ico { width:15px; text-align:center; flex-shrink:0; }
+.vp-signal-name { color:color-mix(in srgb, var(--ink-1) 50%, transparent); min-width:34px; }
+/* Barritas escalonadas tipo antena: se leen de un vistazo */
+.vp-bars { display:flex; align-items:flex-end; gap:2px; height:14px; flex-shrink:0; }
+.vp-bar  { width:4px; border-radius:1px; background:color-mix(in srgb, var(--ink-1) 16%, transparent); transition:background var(--transition); }
+.vp-bar:nth-child(1){height:5px} .vp-bar:nth-child(2){height:8px}
+.vp-bar:nth-child(3){height:11px} .vp-bar:nth-child(4){height:14px}
+.vp-signal-val { margin-left:auto; font-weight:700; text-align:right; }
+
+/* ── Recorrido ── */
+.vp-trail-stats {
+  display:grid; grid-template-columns:repeat(3,1fr); gap:6px;
+}
+.vp-trail-stat {
+  background:color-mix(in srgb, var(--ink-1) 5%, transparent); border-radius:6px; padding:7px 6px; text-align:center;
+}
+.vp-trail-k { font-size:8px; color:color-mix(in srgb, var(--ink-1) 45%, transparent); text-transform:uppercase; letter-spacing:.3px; }
+.vp-trail-v { font-size:12px; font-weight:800; margin-top:2px; }
+.vp-trail-empty { grid-column:1/-1; font-size:10px; color:color-mix(in srgb, var(--ink-1) 45%, transparent); padding:6px 2px; }
+.vp-trail-btns { display:flex; gap:8px; }
+.vp-trail-btns .vp-btn { padding:9px 6px; font-size:10px; }
+.vp-check { display:flex; align-items:center; gap:7px; font-size:10px; color:color-mix(in srgb, var(--ink-1) 65%, transparent); cursor:pointer; }
+.vp-check input { accent-color:var(--green); cursor:pointer; }
+.vp-snap-note { font-size:9px; line-height:1.5; color:color-mix(in srgb, var(--ink-1) 45%, transparent); }
+.vp-snap-note.warn { color:#fcd34d; }
+.vp-link {
+  background:none; border:none; padding:0; cursor:pointer;
+  font-family:inherit; font-size:10px; font-weight:700; color:var(--green-light);
+  text-decoration:underline; text-underline-offset:2px; align-self:flex-start;
+}
+.vp-link:hover { color:#86efac; }
+
+/* Resultado de la prueba de conexión al servidor de ajuste */
+.osrm-result { font-size:11px; line-height:1.7; border-radius:var(--radius-sm); padding:11px 13px; }
+.osrm-result.ok   { background:rgba(34,197,94,.10);  border:1px solid rgba(74,222,128,.35); }
+.osrm-result.bad  { background:rgba(239,68,68,.10);  border:1px solid rgba(239,68,68,.35); }
+.osrm-result.wait { background:var(--bg-raised);     border:1px solid var(--border); color:var(--text-2); }
+.osrm-result b { color:var(--text-1); }
+
+/* ══ Reproductor del recorrido ══ */
+.playbar {
+  position:absolute; left:50%; bottom:16px; transform:translateX(-50%);
+  z-index:25; width:min(520px, calc(100% - 28px));
+  background:color-mix(in srgb, var(--surface) 95%, transparent); border:1px solid var(--border-md);
+  border-radius:14px; padding:12px 14px 10px;
+  box-shadow:0 12px 40px rgba(0,0,0,.6);
+  display:flex; flex-direction:column; gap:9px;
+  animation:pbIn .25s cubic-bezier(.34,1.2,.64,1);
+}
+.playbar[hidden] { display:none; }
+@keyframes pbIn { from { opacity:0; transform:translate(-50%, 14px); } to { opacity:1; transform:translate(-50%, 0); } }
+
+.pb-top { display:flex; align-items:center; gap:11px; }
+.pb-play {
+  width:38px; height:38px; border-radius:50%; flex-shrink:0;
+  background:var(--green); border:none; color:#fff; font-size:14px; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  transition:background var(--transition), transform .1s;
+}
+.pb-play:hover { background:#16a34a; }
+.pb-play:active { transform:scale(.94); }
+/* El reloj del recorrido es justo lo que hay que mirar a 1×, así que se le da
+   un ancho mínimo: antes los botones de velocidad lo aplastaban hasta 0 px. */
+.pb-info { flex:1; min-width:78px; }
+.pb-veh   { font-size:12px; font-weight:800; }
+.pb-clock { font-size:11px; color:var(--green-light); font-variant-numeric:tabular-nums; margin-top:1px; }
+/* Al añadir el 1× son seis botones: en pantallas angostas la fila envuelve a
+   un segundo renglón en vez de robarle el ancho al reloj. */
+.pb-speeds { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:3px; }
+.pb-speed {
+  font-family:inherit; font-size:10px; font-weight:700; padding:4px 7px;
+  border-radius:6px; cursor:pointer; border:1px solid var(--border);
+  background:color-mix(in srgb, var(--ink-1) 6%, transparent); color:var(--text-2); transition:all var(--transition);
+}
+.pb-speed:hover  { color:var(--text-1); border-color:var(--border-md); }
+.pb-speed.active { background:var(--green-dim); border-color:rgba(74,222,128,.5); color:var(--green-light); }
+/* El 1× va marcado: es la velocidad real y la que se toma por omisión, así que
+   conviene que se distinga de los multiplicadores aunque no esté seleccionado. */
+.pb-speed.pb-real { border-color:rgba(74,222,128,.35); color:var(--green-light); }
+.pb-speed.pb-real.active { border-color:rgba(74,222,128,.7); }
+.pb-close {
+  width:26px; height:26px; border-radius:6px; flex-shrink:0;
+  background:color-mix(in srgb, var(--ink-1) 8%, transparent); border:1px solid var(--border-md);
+  color:color-mix(in srgb, var(--ink-1) 60%, transparent); font-size:12px; cursor:pointer;
+}
+.pb-close:hover { background:color-mix(in srgb, var(--ink-1) 18%, transparent); color:#fff; }
+
+.pb-scrub { -webkit-appearance:none; appearance:none; width:100%; height:5px; border-radius:3px; background:var(--bg-raised); outline:none; cursor:pointer; }
+.pb-scrub::-webkit-slider-thumb {
+  -webkit-appearance:none; width:15px; height:15px; border-radius:50%;
+  background:var(--green-light); border:2px solid #08111f; cursor:pointer;
+  box-shadow:0 1px 5px rgba(0,0,0,.5);
+}
+.pb-scrub::-moz-range-thumb {
+  width:15px; height:15px; border-radius:50%; background:var(--green-light);
+  border:2px solid #08111f; cursor:pointer;
+}
+.pb-foot { display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:9px; color:color-mix(in srgb, var(--ink-1) 45%, transparent); }
+.pb-stat {
+  color:var(--text-1); font-weight:700;
+  display:flex; align-items:center; gap:7px;
+  min-width:0; flex:1; justify-content:center;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.pb-stat .ic  { width:12px; height:12px; }
+.pb-sep       { color:color-mix(in srgb, var(--ink-1) 28%, transparent); font-weight:400; }
+.pb-pct       { color:var(--green-light); font-variant-numeric:tabular-nums; }
+.pb-foot > span:first-child, .pb-foot > span:last-child { flex-shrink:0; white-space:nowrap; }
+
+/* ── Reproductor plegado ──
+   Queda SOLO la flecha: el mapa se ve entero. La reproducción no se detiene,
+   sigue corriendo por debajo. */
+.playbar.collapsed {
+  width:auto; min-width:0; padding:0; gap:0;
+  border-radius:50%; background:color-mix(in srgb, var(--surface) 94%, transparent);
+  box-shadow:0 4px 18px rgba(0,0,0,.55);
+}
+.playbar.collapsed .pb-top { gap:0; }
+/* Todo fuera menos la flecha (el cierre ✕ también: primero se despliega) */
+.playbar.collapsed .pb-play,
+.playbar.collapsed .pb-info,
+.playbar.collapsed .pb-speeds,
+.playbar.collapsed .pb-scrub,
+.playbar.collapsed .pb-foot,
+.playbar.collapsed .pb-close:not(#pb-collapse) { display:none; }
+
+.playbar.collapsed #pb-collapse {
+  width:40px; height:40px; border-radius:50%;
+  background:transparent; border:none;
+}
+.playbar.collapsed #pb-collapse .ic { width:20px; height:20px; }
+.playbar.collapsed #pb-collapse:hover { background:color-mix(in srgb, var(--ink-1) 12%, transparent); }
+
+/* Mientras reproduce, el borde se tiñe: así se sabe que sigue en marcha aunque
+   no se vea ningún control. */
+.playbar.collapsed.playing { border-color:var(--green); }
+
+/* La flecha gira para indicar que ahora despliega */
+#pb-collapse .ic { transition:transform .2s; }
+.playbar.collapsed #pb-collapse .ic { transform:rotate(180deg); }
+
+@media (max-width:768px) {
+  .playbar { bottom:12px; padding:10px 12px 9px; }
+  .pb-speeds { gap:2px; }
+  .pb-speed  { padding:3px 5px; font-size:9px; }
+  .vp-trail-btns { flex-direction:column; }
+}
+
+/* ── Panel de eventos de la flota ── */
+#events-panel {
+  position: absolute;
+  top: 0; right: 0; bottom: 0;
+  width: 320px;
+  background: var(--bg-sidebar);
+  border-left: 1px solid var(--border);
+  z-index: 21;
+  display: flex; flex-direction: column;
+  transform: translateX(100%);
+  transition: transform .3s cubic-bezier(.4,0,.2,1);
+}
+#events-panel.open { transform: translateX(0); }
+.ep-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 16px 12px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+}
+.ep-title { font-size: 14px; font-weight: 700; }
+.ep-filter {
+  padding: 10px 16px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+}
+.ep-list { flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; }
+.ev-item {
+  display: flex; gap: 9px; align-items: flex-start;
+  padding: 9px 10px; border-radius: 8px; cursor: pointer;
+  background: color-mix(in srgb, var(--ink-1) 5%, transparent);
+  border: 1px solid transparent; border-left: 3px solid var(--ev-color, var(--ink-3));
+  transition: all var(--transition);
+}
+.ev-item:hover { background: color-mix(in srgb, var(--ink-1) 10%, transparent); border-color: color-mix(in srgb, var(--ink-1) 18%, transparent); border-left-color: var(--ev-color, var(--ink-3)); }
+.ev-icon { font-size: 14px; line-height: 1.2; flex-shrink: 0; }
+.ev-main { flex: 1; min-width: 0; }
+.ev-top  { display: flex; align-items: baseline; gap: 6px; }
+.ev-veh  { font-size: 12px; font-weight: 800; }
+.ev-when { font-size: 9px; color: color-mix(in srgb, var(--ink-1) 45%, transparent); margin-left: auto; white-space: nowrap; }
+.ev-label{ font-size: 10px; font-weight: 700; color: var(--ev-color, var(--ink-2)); margin-top: 2px; }
+.ev-meta { font-size: 9px; color: color-mix(in srgb, var(--ink-1) 45%, transparent); margin-top: 3px; }
+.ev-empty { text-align: center; font-size: 11px; color: color-mix(in srgb, var(--ink-1) 50%, transparent); padding: 30px 12px; line-height: 1.6; }
+
+/* Eventos dentro del panel del vehículo */
+.vp-events { display: flex; flex-direction: column; gap: 5px; max-height: 168px; overflow-y: auto; }
+.vp-ev {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 10px; padding: 6px 9px; border-radius: 6px;
+  background: color-mix(in srgb, var(--ink-1) 5%, transparent); border-left: 2px solid var(--ev-color, var(--ink-3));
+}
+.vp-ev-when { margin-left: auto; color: color-mix(in srgb, var(--ink-1) 45%, transparent); font-size: 9px; white-space: nowrap; }
+.vp-alert {
+  display: flex; align-items: center; gap: 8px;
+  padding: 9px 11px; border-radius: 8px; font-size: 11px; font-weight: 700;
+  background: rgba(245,158,11,.16); color: #fcd34d; border: 1px solid rgba(245,158,11,.3);
+}
+.vp-alert.blocked { background: rgba(239,68,68,.16); color: var(--crit-ink); border-color: rgba(239,68,68,.3); }
+
+/* ── Dibujo de área para la ruta automática ── */
+.draw-hint {
+  position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+  z-index: 30;
+  background: color-mix(in srgb, var(--surface) 94%, transparent); border: 1px solid var(--border-md);
+  border-radius: 20px; padding: 9px 16px;
+  font-size: 11px; font-weight: 700; color: var(--text-1);
+  box-shadow: 0 6px 22px rgba(0,0,0,.5);
+  display: none; align-items: center; gap: 10px;
+}
+.draw-hint.show { display: flex; }
+.draw-hint button {
+  background: color-mix(in srgb, var(--ink-1) 10%, transparent); border: 1px solid var(--border-md);
+  color: var(--text-1); font-family: inherit; font-size: 10px; font-weight: 700;
+  padding: 4px 10px; border-radius: 12px; cursor: pointer;
+}
+.map-stage.drawing #map .maplibregl-canvas { cursor: crosshair !important; }
+
+/* ── Modal de nueva ruta ── */
+.tabs { display: flex; gap: 4px; background: var(--bg-raised); padding: 4px; border-radius: var(--radius-sm); }
+.tab-btn {
+  flex: 1; padding: 8px 10px; border: none; border-radius: 6px; cursor: pointer;
+  background: transparent; color: var(--text-2);
+  font-family: inherit; font-size: 11px; font-weight: 700; transition: all var(--transition);
+}
+.tab-btn.active { background: var(--bg-surface); color: var(--text-1); }
+.tab-pane { display: none; flex-direction: column; gap: 14px; }
+.tab-pane.active { display: flex; }
+
+.ai-step {
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  padding: 12px 14px; display: flex; flex-direction: column; gap: 10px;
+  background: var(--bg-raised);
+}
+.ai-step-head { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 800; }
+.ai-step-num {
+  width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0;
+  background: var(--blue); color: #fff; font-size: 10px; font-weight: 800;
+  display: flex; align-items: center; justify-content: center;
+}
+.ai-step.done .ai-step-num { background: var(--green); }
+.ai-result {
+  font-size: 11px; line-height: 1.6; color: var(--text-1);
+  background: color-mix(in srgb, var(--ink-1) 4%, transparent); border-radius: 6px; padding: 10px 12px;
+}
+.ai-result .ai-k { color: var(--text-2); }
+.ai-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 9px; font-weight: 800; padding: 3px 9px; border-radius: 20px;
+}
+.ai-badge.ia   { background: rgba(139,92,246,.2); color: #c4b5fd; }
+.ai-badge.heur { background: rgba(245,158,11,.18); color: #fcd34d; }
+.ai-note {
+  font-size: 10px; line-height: 1.6; color: var(--text-2);
+  border-left: 2px solid var(--border-md); padding-left: 10px;
+}
+.street-names { font-size: 10px; color: var(--text-2); line-height: 1.7; max-height: 84px; overflow-y: auto; }
+.pl-cov { display: flex; flex-direction: column; gap: 6px; }
+.pl-cov input[type=range] { width: 100%; accent-color: var(--green); }
+.pl-cov-scale { display: flex; justify-content: space-between; font-size: 9px; color: var(--text-2); }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 768px) {
+  .map-actions {
+    top: auto;
+    bottom: calc(var(--bottom-nav-h) + 14px);
+    left: 50%;
+    transform: translateX(-50%);
+    right: auto;
+    flex-direction: row;
+    gap: 8px;
+  }
+  /* Botones más pequeños en mobile */
+  .map-actions .btn-primary,
+  .map-actions .btn-secondary {
+    font-size: 11px;
+    padding: 7px 12px;
+    gap: 4px;
+  }
+  .map-actions .btn-primary svg,
+  .map-actions .btn-secondary svg {
+    width: 11px; height: 11px;
+  }
+
+  /* Panel vehículo desde abajo en mobile */
+  #vehicle-panel {
+    width: 100%;
+    top: auto;
+    height: min(62vh, 100%);
+    border-left: none;
+    border-top: 1px solid var(--border);
+    border-radius: 20px 20px 0 0;
+    transform: translateY(100%);
+    transition: transform .35s cubic-bezier(.4,0,.2,1);
+  }
+  #vehicle-panel.open { transform: translateY(0); }
+
+  /* Panel de eventos también desde abajo */
+  #events-panel {
+    width: 100%;
+    top: auto;
+    height: min(70vh, 100%);
+    border-left: none;
+    border-top: 1px solid var(--border);
+    border-radius: 20px 20px 0 0;
+    transform: translateY(100%);
+    transition: transform .35s cubic-bezier(.4,0,.2,1);
+  }
+  #events-panel.open { transform: translateY(0); }
+
+  .map-filters { padding: 7px 10px; }
+  .inc-chip    { font-size: 10px; padding: 5px 9px; }
+  .mf-label    { display: none; }
+  .alert-strip {
+    padding: 8px 10px; gap: 8px;
+    flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin;
+  }
+  .as-title, .as-pill { flex-shrink: 0; }
+  .draw-hint   { font-size: 10px; padding: 8px 12px; width: max-content; max-width: calc(100% - 24px); }
+}
+
+/* ══ Barras plegables (lista de camiones e incidencias) ══ */
+.sidebar { transition: width .2s ease, min-width .2s ease, padding .2s ease; }
+.sb-toggle {
+  display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  width:100%; height:24px; border-radius:6px; margin-bottom:2px;
+  background:color-mix(in srgb, var(--ink-1) 8%, transparent); border:1px solid color-mix(in srgb, var(--ink-1) 15%, transparent);
+  color:color-mix(in srgb, var(--ink-1) 75%, transparent); font-family:inherit; font-size:14px; line-height:1; cursor:pointer;
+  transition:background var(--transition), color var(--transition);
+}
+.sb-toggle:hover { background:color-mix(in srgb, var(--ink-1) 16%, transparent); color:#fff; }
+.sidebar.collapsed { width:36px; min-width:36px; padding:12px 5px; }
+.sidebar.collapsed > :not(.sb-toggle) { display:none; }
+.sidebar.collapsed .sb-toggle { margin-bottom:0; }
+
+.mf-wrap { display:flex; align-items:stretch; flex-shrink:0; background:var(--bg-surface); border-bottom:1px solid var(--border); }
+.mf-wrap .map-filters { flex:1; min-width:0; border-bottom:0; }
+.mf-toggle {
+  display:flex; align-items:center; gap:6px; flex-shrink:0; padding:0 10px;
+  background:transparent; border:0; border-right:1px solid var(--border);
+  color:var(--text-2); font-family:inherit; font-size:10px; font-weight:700;
+  text-transform:uppercase; letter-spacing:.5px; cursor:pointer;
+}
+.mf-toggle:hover { color:var(--text-1); background:color-mix(in srgb, var(--ink-1) 4%, transparent); }
+.mf-toggle-label { display:none; }
+.mf-wrap.collapsed .map-filters { display:none; }
+.mf-wrap.collapsed .mf-toggle { border-right:0; padding:6px 12px; }
+.mf-wrap.collapsed .mf-toggle-label { display:inline; }
+
+/* La pastilla del camión minimizado va debajo de los botones para no taparlos. */
+@media (min-width:769px) { .vp-mini { top:58px; } }
+
+/* ══ Planeación por zona ══ */
+.draw-hint [hidden] { display:none !important; }
+.pl-colors { display:flex; align-items:center; gap:6px; flex-wrap:wrap; min-height:38px; }
+.pl-swatch { width:22px; height:22px; padding:0; border-radius:50%; border:2px solid transparent; cursor:pointer; }
+.pl-swatch.active { border-color:#fff; box-shadow:0 0 0 2px color-mix(in srgb, var(--ink-1) 25%, transparent); }
+.pl-color-input { width:30px; height:26px; padding:0; border:0; background:none; cursor:pointer; }
+.pl-btn-row { display:flex; gap:8px; flex-wrap:wrap; }
+.pl-btn-row > * { flex:1 1 auto; justify-content:center; }
+.ai-saved { color:var(--green-light); }
+
+/* ══ Nueva ruta en una sola pestaña ══ */
+.pl-more { border:1px solid var(--border); border-radius:var(--radius-sm); padding:8px 12px; display:flex; flex-direction:column; gap:10px; }
+.pl-more > summary { cursor:pointer; font-size:11px; font-weight:700; color:var(--text-2); }
+.pl-more[open] > summary { margin-bottom:8px; }
+.pl-modes { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.pl-mode { position:relative; display:flex; flex-direction:column; gap:3px; padding:10px 12px 10px 34px; border:1px solid var(--border-md); border-radius:var(--radius-sm); cursor:pointer; background:color-mix(in srgb, var(--ink-1) 3%, transparent); }
+.pl-mode input { position:absolute; left:12px; top:12px; margin:0; accent-color:var(--blue); }
+.pl-mode:has(input:checked) { border-color:var(--blue); background:rgba(59,130,246,.12); }
+.pl-mode:has(input:focus-visible) { outline:2px solid var(--blue); outline-offset:2px; }
+.pl-mode-title { font-size:12px; font-weight:800; }
+.pl-mode-desc { font-size:10px; line-height:1.5; color:var(--text-2); }
+.pl-mode-panel { display:flex; flex-direction:column; gap:10px; }
+.pl-mode-panel[hidden], .pl-switch[hidden], #pl-timeline-info[hidden] { display:none !important; }
+.pl-switch { display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border:1px solid var(--border); border-radius:var(--radius-sm); cursor:pointer; }
+.pl-switch input { margin-top:2px; accent-color:var(--green); flex-shrink:0; }
+.pl-switch strong { font-size:12px; display:block; }
+.pl-switch small { display:block; font-size:10px; line-height:1.5; color:var(--text-2); margin-top:2px; }
+@media (max-width:560px) { .pl-modes { grid-template-columns:1fr; } }
+
+/* ══ Acabado: tarjetas de datos, texto flotante, cerrar y campos ══ */
+/* Texto flotante del mapa (mismo lenguaje que el de Quejas) */
+.maplibregl-popup.rl-popup .maplibregl-popup-content {
+  background: color-mix(in srgb, var(--surface) 96%, transparent); color: var(--text-1);
+  border: 1px solid color-mix(in srgb, var(--ink-1) 16%, transparent); border-radius: 12px;
+  padding: 14px 16px 12px; min-width: 232px; max-width: 300px;
+  font-family: 'var(--font-ui)', sans-serif; box-shadow: 0 14px 36px rgba(0,0,0,.55);
+  animation: rlPopIn .16s ease-out;
+}
+.maplibregl-popup.rl-popup.maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+.maplibregl-popup.rl-popup.maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+.maplibregl-popup.rl-popup.maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip { border-top-color: color-mix(in srgb, var(--surface) 96%, transparent); }
+.maplibregl-popup.rl-popup.maplibregl-popup-anchor-top .maplibregl-popup-tip,
+.maplibregl-popup.rl-popup.maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+.maplibregl-popup.rl-popup.maplibregl-popup-anchor-top-right .maplibregl-popup-tip { border-bottom-color: color-mix(in srgb, var(--surface) 96%, transparent); }
+.maplibregl-popup.rl-popup.maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: color-mix(in srgb, var(--surface) 96%, transparent); }
+.maplibregl-popup.rl-popup.maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: color-mix(in srgb, var(--surface) 96%, transparent); }
+.maplibregl-popup.rl-popup .maplibregl-popup-close-button {
+  top: 9px; right: 9px; width: 26px; height: 26px; padding: 0; border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--ink-1) 14%, transparent); background: color-mix(in srgb, var(--ink-1) 8%, transparent);
+  color: color-mix(in srgb, var(--ink-1) 85%, transparent); font-size: 17px; line-height: 1; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; transition: background .15s, color .15s;
+}
+.maplibregl-popup.rl-popup .maplibregl-popup-close-button:hover { background: color-mix(in srgb, var(--ink-1) 18%, transparent); color: #fff; }
+@keyframes rlPopIn { from { opacity: 0; transform: translateY(4px) scale(.98); } to { opacity: 1; transform: none; } }
+.rl-pop-title { font-size: 14px; font-weight: 800; line-height: 1.25; padding-right: 34px; }
+.rl-pop-sub { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 4px; font-size: 11px; color: var(--text-2); }
+.rl-chip { display: inline-flex; align-items: center; font-size: 10px; font-weight: 700; padding: 2px 9px; border-radius: 20px; background: color-mix(in srgb, var(--ink-1) 9%, transparent); color: var(--text-1); white-space: nowrap; }
+.rl-chip.on  { background: rgba(34,197,94,.16); color: #86efac; }
+.rl-chip.off { background: rgba(148,163,184,.16); color: var(--ink-2); }
+.rl-pop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin: 12px 0 2px; }
+.rl-pop-k { font-size: 9px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-2); }
+.rl-pop-v { margin-top: 1px; font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.rl-pop-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--ink-1) 10%, transparent); font-size: 11px; }
+.rl-pop-btn { padding: 5px 12px; border-radius: 8px; border: 1px solid var(--border-md); background: color-mix(in srgb, var(--ink-1) 8%, transparent); color: var(--text-1); font: 700 11px 'var(--font-ui)', sans-serif; cursor: pointer; transition: background .15s; }
+.rl-pop-btn:hover { background: color-mix(in srgb, var(--ink-1) 18%, transparent); }
+.rl-pop-note { margin-top: 8px; font-size: 10px; color: var(--text-2); }
+
+/* Botón de cerrar (X): más grande, con contraste y foco visible */
+.modal-close, .vp-close { width: 32px; height: 32px; border-radius: 8px; color: color-mix(in srgb, var(--ink-1) 80%, transparent); }
+.modal-close svg, .vp-close svg { width: 14px; height: 14px; }
+.modal-close:hover, .vp-close:hover { background: color-mix(in srgb, var(--ink-1) 16%, transparent); color: #fff; }
+.modal-close:focus-visible, .vp-close:focus-visible, .maplibregl-popup-close-button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+/* Datos de la ruta como tarjetas */
+.rl-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; }
+.rl-stat { background: color-mix(in srgb, var(--ink-1) 5%, transparent); border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; }
+.rl-stat b { display: block; font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.rl-stat span { display: block; margin-top: 2px; font-size: 9px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-2); }
+.rl-stat.ok b { color: #86efac; }
+.rl-stat.warn b { color: #fcd34d; }
+.rl-stats-note { grid-column: 1 / -1; font-size: 10px; line-height: 1.55; color: var(--text-2); }
+
+/* Formularios y pasos: relieve y foco más cuidados */
+.ai-step { border-radius: 12px; }
+.ai-step-head { font-size: 12px; letter-spacing: .01em; }
+.form-input:focus, .form-select:focus, .form-textarea:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(59,130,246,.22); }
+
+/* ══════════════════════════════════════════════════════
+   Diseño nuevo: el mapa ocupa toda la vista y lo demás flota encima
+   (lista de camiones, herramientas, panel del camión, alertas y avisos)
+══════════════════════════════════════════════════════ */
+/* overflow: clip y no hidden: un panel escondido fuera de la vista que recibe el foco
+   desplazaba todo el mapa hacia un lado (hidden sí se deja desplazar por el foco). */
+.mapview { position: relative; overflow: clip; }
+.mapview .map-wrap { position: absolute; inset: 0; display: block; overflow: clip; }
+.mapview .map-stage { position: absolute; inset: 0; display: block; overflow: clip; }
+.mapview #map { position: absolute; inset: 0; background: var(--bg); }
+.float, .mapview .units, #vehicle-panel, #events-panel, .mapview .alert-strip {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow-float);
+}
+.float { position: absolute; z-index: 5; }
+
+/* Lista de camiones */
+.mapview .units { position: absolute; top: 16px; left: 16px; bottom: 16px; width: 316px; min-width: 0; padding: 0; z-index: 6;
+  display: flex; flex-direction: column; overflow: hidden; transition: transform .22s var(--ease), opacity .22s; }
+.mapview .units.collapsed { width: 316px; min-width: 0; padding: 0; transform: translateX(calc(-100% - 24px)); opacity: 0; pointer-events: none; }
+.mapview .units.collapsed > * { display: revert; }
+.units-h { padding: 12px 12px 10px; display: grid; gap: 10px; border-bottom: 1px solid var(--line); }
+.units-t { display: flex; align-items: center; gap: 8px; }
+.units-t h2 { font: 600 15px var(--font-display); }
+.units-t .muted { font-size: 13px; color: var(--ink-3); }
+.units-t .icon-btn { margin-left: auto; }
+.units-h .search { width: 100%; }
+.units .filter-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+html .units .ftab { height: 30px; font-size: 12.5px; padding: 0 10px; flex: 0 0 auto; }
+.ulist { overflow: auto; padding: 8px; display: grid; gap: 4px; align-content: start; flex: 1; }
+.ucard { border: 1px solid transparent; border-radius: 12px; padding: 10px 12px; display: grid; gap: 6px; cursor: pointer; text-align: left; background: none; width: 100%; color: inherit; }
+.ucard:hover { background: var(--hover); }
+.ucard.sel { border-color: color-mix(in srgb, var(--brand) 45%, transparent); background: var(--brand-soft); }
+.ucard .top { display: flex; align-items: center; gap: 10px; }
+.ucard .top b { font-weight: 600; font-size: 14px; }
+.ucard .top .chip { margin-left: auto; }
+.ucard .meta { display: flex; gap: 6px 12px; color: var(--ink-3); font-size: 12px; flex-wrap: wrap; align-items: center; }
+.ucard .meta > span { display: inline-flex; align-items: center; gap: 6px; }
+.ucard .meta .warn-ink { color: var(--warn-ink); font-weight: 600; }
+.ucard .bar-track { display: inline-block; width: 42px; height: 5px; background: var(--track); border-radius: 3px; overflow: hidden; }
+.ucard .bar-fill { display: block; height: 100%; border-radius: 3px; }
+.units-f { padding: 10px; border-top: 1px solid var(--line); }
+.units-f .btn { width: 100%; justify-content: center; }
+.units-open { top: 16px; left: 16px; height: 42px; padding: 0 14px; display: flex; align-items: center; gap: 8px; font: 600 13px var(--font-ui); cursor: pointer; color: var(--ink-1); border-radius: 12px; }
+.units-open[hidden] { display: none; }
+.units-open b { color: var(--ink-3); font-weight: 500; }
+.units-open svg { width: 16px; height: 16px; }
+
+/* Herramientas del mapa */
+.mapview .maptools { position: absolute; top: 16px; right: 16px; left: 348px; display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: wrap; z-index: 7; pointer-events: none; }
+.mapview .maptools > * { pointer-events: auto; }
+.mapview.units-min .maptools { left: 170px; }
+.layers { display: flex; padding: 4px; gap: 2px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-float); }
+html .layers > button { height: 34px; padding: 0 10px; border-radius: 9px; border: 0; background: none; color: var(--ink-2); font: 500 13px var(--font-ui); display: flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap; box-shadow: none; }
+html .layers > button:hover { background: var(--hover); color: var(--ink-1); }
+html .layers > button.active { background: var(--brand-soft); color: var(--brand-ink); font-weight: 600; }
+.layers > button svg { width: 16px; height: 16px; }
+.tool-btn { height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow-float); display: flex; align-items: center; gap: 8px; font: 600 13px var(--font-ui); cursor: pointer; color: var(--ink-1); text-decoration: none; white-space: nowrap; }
+.tool-btn[hidden] { display: none; }
+.tool-btn:hover { background: var(--hover); }
+.tool-btn.active { background: var(--brand-soft); color: var(--brand-ink); border-color: transparent; }
+.tool-btn svg { width: 17px; height: 17px; }
+.tool-btn .n { min-width: 20px; height: 20px; border-radius: 99px; background: var(--crit); color: #fff; font-size: 11.5px; display: grid; place-items: center; padding: 0 6px; }
+.tool-btn .n[hidden] { display: none; }
+.tool-btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+.tool-btn.primary:hover { background: var(--brand-hover); }
+
+/* Panel del camión y panel de alertas: tarjetas a la derecha */
+#vehicle-panel, #events-panel { top: 76px; right: 16px; bottom: auto; max-height: calc(100% - 92px); width: 360px; z-index: 8;
+  transform: translateX(calc(100% + 32px)); opacity: 0; pointer-events: none; transition: transform .25s var(--ease), opacity .2s; }
+#vehicle-panel.open, #events-panel.open { transform: none; opacity: 1; pointer-events: auto; }
+#events-panel { bottom: 16px; max-height: none; overflow: hidden; }
+.ep-header { padding: 14px 16px 10px; border-bottom: 0; }
+.ep-title { font: 600 17px var(--font-display); display: flex; align-items: center; gap: 8px; }
+#events-panel .mf-wrap { background: none; border-bottom: 1px solid var(--line); padding: 0 4px 8px; }
+#events-panel .mf-toggle { display: none; }
+#events-panel .map-filters { background: none; border: 0; flex-wrap: wrap; overflow: visible; padding: 4px 12px; gap: 6px; }
+#events-panel .mf-label { flex-basis: 100%; font-size: 12px; color: var(--ink-3); }
+.inc-chip { font-size: 12px; background: var(--surface); border-color: var(--line); color: var(--ink-2); }
+.inc-chip.active { color: var(--ink-1); }
+#events-panel .mf-wrap.collapsed .map-filters { display: flex; }
+.vp-close { background: var(--surface-2); border-color: var(--line); color: var(--ink-2); }
+.vp-close:hover { background: var(--hover); color: var(--ink-1); }
+
+/* Camiones en pausa o con bloqueo: aviso abajo, como en el prototipo */
+.mapview .alert-strip { position: absolute; left: 348px; right: 64px; bottom: 16px; margin-inline: auto; max-width: 640px; z-index: 6; padding: 10px 12px;
+  background: color-mix(in srgb, var(--warn) 10%, var(--surface)); border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); }
+.mapview .alert-strip.danger { background: color-mix(in srgb, var(--crit) 9%, var(--surface)); border-color: color-mix(in srgb, var(--crit) 40%, var(--line)); }
+.mapview.units-min .alert-strip { left: 16px; }
+.as-title { font-size: 13px; font-weight: 700; color: var(--warn-ink); }
+.alert-strip.danger .as-title { color: var(--crit-ink); }
+.as-pill { background: var(--surface); border: 1px solid var(--line); color: var(--ink-1); font: 600 12.5px var(--font-ui); }
+.as-pill:hover { background: var(--hover); border-color: var(--line-2); }
+
+/* Reproductor y dibujo: mismas tarjetas */
+.playbar { background: var(--surface); border-color: var(--line); box-shadow: var(--shadow-float); }
+.vp-mini { background: var(--surface); border: 1px solid var(--line); color: var(--ink-1); box-shadow: var(--shadow-float); }
+.vp-mini:hover { background: var(--hover); }
+.maplibregl-ctrl-group { background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-float) !important; }
+
+@media (max-width: 1366px) { .layers > button span, .tool-btn .lbl { display: none; } }
+@media (max-width: 1024px) {
+  .mapview .units { width: 288px; } .mapview .maptools { left: 320px; }
+  #vehicle-panel, #events-panel { width: 330px; }
+  .mapview .alert-strip { left: 320px; }
+}
+@media (max-width: 760px) {
+  .mapview .units { left: 8px; right: 8px; width: auto; top: auto; bottom: 8px; max-height: 55%; }
+  .mapview .units.collapsed { transform: translateY(calc(100% + 24px)); }
+  .units-open { top: auto; bottom: 8px; left: 8px; }
+  .mapview .maptools, .mapview.units-min .maptools { left: 8px; right: 8px; top: 8px; justify-content: flex-start; }
+  #vehicle-panel, #events-panel { left: 0; right: 0; bottom: 0; top: 30%; width: auto; max-height: none; border-radius: 16px 16px 0 0;
+    transform: translateY(100%); }
+  .mapview .alert-strip, .mapview.units-min .alert-strip { left: 8px; right: 8px; top: 64px; bottom: auto; }
+}
+.inc-chip svg, .inc-chip .ic { width: 14px; height: 14px; }

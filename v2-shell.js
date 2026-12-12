@@ -9,8 +9,8 @@
    Datos reales: notificaciones de getNotifications(), perfil de la sesión,
    cambio de contraseña y cierre de otras sesiones con Supabase Auth.
 ══════════════════════════════════════════════════════ */
-import { sb, getVehicles, getRoutes, getReports, getCampaigns } from './db.js?v=295c2845';
-import { escapeHtml } from './html-text.js?v=295c2845';
+import { sb, getVehicles, getRoutes, getReports, getCampaigns } from './db.js?v=6f5d4882';
+import { escapeHtml } from './html-text.js?v=6f5d4882';
 
 const esc = v => escapeHtml(String(v ?? ''));
 export const $ = (s, r = document) => r.querySelector(s);
@@ -18,7 +18,7 @@ export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export const icons = () => window.lucide?.createIcons({ attrs: { 'aria-hidden': 'true' } });
 
 /* La página «Rutas y horarios» nueva se agrega en el paso del mapa; mientras tanto el enlace abre el catálogo. */
-export const ROUTES_PAGE = 'rutas.html';
+export const ROUTES_PAGE = 'page-10.html';
 const NAV = [
   { group: 'Operación', items: [
     { id: 'resumen', label: 'Resumen', icon: 'layout-dashboard', href: 'page-4.html', old: 'Dashboard' },

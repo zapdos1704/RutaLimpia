@@ -1,835 +1,53 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es-MX">
 <head>
   <script>
     if (location.protocol === 'file:') location.replace('http://127.0.0.1:3000/page-1.html');
+    try { document.documentElement.dataset.theme = localStorage.getItem('rl_theme') === 'dark' ? 'dark' : 'light'; } catch (e) { document.documentElement.dataset.theme = 'light'; }
   </script>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>RutaLimpia — Mapa en vivo</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap"/>
-<link rel="stylesheet" href="shared.css?v=295c2845"/>
-<link rel="stylesheet" href="route-player.css?v=295c2845"/>
+<title>Mapa en vivo · RutaLimpia</title>
+<link rel="icon" href="rutalimpia-logo.png"/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"/>
+<link rel="stylesheet" href="v2-tokens.css?v=6f5d4882"/>
+<link rel="stylesheet" href="v2-components.css?v=6f5d4882"/>
+<link rel="stylesheet" href="v2-legacy.css?v=6f5d4882"/>
+<link rel="stylesheet" href="v2-listas.css?v=6f5d4882"/>
+<link rel="stylesheet" href="v2-mapa.css?v=6f5d4882"/>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
+<link rel="stylesheet" href="route-player.css?v=6f5d4882"/>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css"/>
-<style>
-/* ── Mapa ── */
-.map-wrap {
-  flex: 1;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  min-width: 0;
-}
-/* El mapa y todo lo que flota encima viven en su propio contexto, para que la
-   barra de filtros y las alertas ocupen su espacio sin taparlo. */
-.map-stage {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  display: flex;
-}
-#map {
-  flex: 1;
-  min-height: 0;
-  z-index: 1;
-  background: #05070d;
-}
-
-/* ── Filtros de incidencia ── */
-.map-filters {
-  display: flex; align-items: center; gap: 6px;
-  padding: 8px 12px;
-  background: var(--bg-surface);
-  border-bottom: 1px solid var(--border);
-  overflow-x: auto;
-  flex-shrink: 0;
-}
-.mf-label {
-  font-size: 9px; font-weight: 700; color: var(--text-2);
-  text-transform: uppercase; letter-spacing: .5px;
-  white-space: nowrap; padding-right: 4px; flex-shrink: 0;
-}
-.inc-chip {
-  display: inline-flex; align-items: center; gap: 5px;
-  font-family: inherit; font-size: 11px; font-weight: 600;
-  padding: 6px 11px; border-radius: 20px; cursor: pointer;
-  background: var(--bg-raised); border: 1px solid var(--border);
-  color: var(--text-2); white-space: nowrap; flex-shrink: 0;
-  transition: all var(--transition);
-}
-.inc-chip:hover { border-color: var(--border-md); color: var(--text-1); }
-.inc-chip.active { color: #fff; border-color: currentColor; }
-.inc-chip .chip-count {
-  font-size: 10px; font-weight: 800; min-width: 16px; text-align: center;
-  padding: 1px 5px; border-radius: 10px; background: rgba(255,255,255,.12);
-}
-.inc-chip.empty { opacity: .45; }
-
-/* ── Franja de alerta (camiones pausados / bloqueos) ── */
-.alert-strip {
-  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  padding: 9px 12px;
-  background: rgba(245,158,11,.10);
-  border-bottom: 1px solid rgba(245,158,11,.30);
-  flex-shrink: 0;
-}
-.alert-strip[hidden] { display: none; }
-.alert-strip.danger { background: rgba(239,68,68,.10); border-bottom-color: rgba(239,68,68,.32); }
-.as-title { font-size: 11px; font-weight: 800; color: var(--yellow); white-space: nowrap; }
-.alert-strip.danger .as-title { color: #fca5a5; }
-.as-pill {
-  display: inline-flex; align-items: center; gap: 6px;
-  font-family: inherit; font-size: 11px; font-weight: 700;
-  padding: 5px 11px; border-radius: 20px; cursor: pointer;
-  background: rgba(0,0,0,.25); border: 1px solid rgba(255,255,255,.18);
-  color: var(--text-1); transition: all var(--transition);
-}
-.as-pill:hover { background: rgba(0,0,0,.45); border-color: rgba(255,255,255,.35); }
-.as-pill .as-when { font-weight: 500; color: var(--text-2); }
-
-/* Marcador con alerta: anillo que late alrededor del camión */
-@keyframes markerPulse {
-  0%   { box-shadow: 0 0 0 0 rgba(245,158,11,.65); }
-  70%  { box-shadow: 0 0 0 12px rgba(245,158,11,0); }
-  100% { box-shadow: 0 0 0 0 rgba(245,158,11,0); }
-}
-@keyframes markerPulseRed {
-  0%   { box-shadow: 0 0 0 0 rgba(239,68,68,.7); }
-  70%  { box-shadow: 0 0 0 12px rgba(239,68,68,0); }
-  100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); }
-}
-/* La FORMA del marcador vive aquí, no en JavaScript: al pintarlo solo se
-   cambian el color y el resalte, así nunca se pierde el círculo. */
-.veh-marker {
-  position: relative;
-  width: 28px; height: 28px;
-  border-radius: 50%;
-  border: 2.5px solid #fff;
-  display: flex; align-items: center; justify-content: center;
-  cursor: pointer;
-  transition: width .15s ease, height .15s ease;
-}
-.veh-marker svg { width: 14px; height: 14px; fill: #fff; display: block; }
-.veh-marker.selected { width: 32px; height: 32px; }
-.veh-marker.selected svg { width: 16px; height: 16px; }
-.veh-marker.alert-pause   { animation: markerPulse 1.8s ease-out infinite; }
-.veh-marker.alert-blocked { animation: markerPulseRed 1.5s ease-out infinite; }
-.veh-marker .mk-badge {
-  position: absolute; top: -7px; right: -7px;
-  width: 16px; height: 16px; border-radius: 50%;
-  background: #f59e0b; color: #1a1000;
-  font-size: 9px; line-height: 16px; text-align: center; font-weight: 800;
-  border: 1.5px solid #0b1220; pointer-events: none;
-}
-.veh-marker.alert-blocked .mk-badge { background: #ef4444; color: #fff; }
-
-/* Cabeza de la reproducción: el mismo camión del mapa, pero con anillo ámbar.
-   Mientras se reproduce, la posición ACTUAL de ese vehículo sigue dibujada
-   aparte; el anillo es lo que distingue "por dónde iba" de "dónde está". */
-.pb-truck {
-  position: relative;
-  width: 30px; height: 30px;
-  border-radius: 50%;
-  border: 2.5px solid #facc15;
-  background: #0b1220;
-  box-shadow: 0 0 0 4px rgba(250,204,21,.22), 0 2px 8px rgba(0,0,0,.55);
-  display: flex; align-items: center; justify-content: center;
-  pointer-events: none;
-}
-.pb-truck svg { width: 16px; height: 16px; fill: #fff; display: block; }
-/* El icono es una vista lateral: girarlo con el rumbo lo dejaría boca abajo
-   rumbo al oeste. Se espeja en horizontal, que es como se lee natural. */
-.pb-truck.facing-left svg { transform: scaleX(-1); }
-
-/* Aviso de pausa dentro de la tarjeta del camión en la barra lateral */
-.vcard-alert {
-  display: flex; align-items: center; gap: 5px;
-  margin-top: 6px; padding: 4px 7px; border-radius: 5px;
-  font-size: 9px; font-weight: 700;
-  background: rgba(245,158,11,.16); color: #fcd34d;
-}
-.vcard-alert.blocked { background: rgba(239,68,68,.16); color: #fca5a5; }
-.maplibregl-ctrl-attrib { font-size: 9px !important; }
-.maplibregl-ctrl-group {
-  background: #111827 !important;
-  border: 1px solid rgba(255,255,255,.1) !important;
-  box-shadow: 0 2px 12px rgba(0,0,0,.4) !important;
-}
-.maplibregl-ctrl-group button { background: transparent !important; }
-.maplibregl-ctrl-group button:hover { background: #1a2540 !important; }
-.maplibregl-ctrl-icon { filter: invert(1) brightness(1.3); }
-
-/* ── Botones flotantes ── */
-.map-actions {
-  position: absolute;
-  top: 14px; right: 14px;
-  z-index: 10;
-  display: flex;
-  gap: 8px;
-}
-
-/* ── Panel de vehículo ── */
-#vehicle-panel {
-  position: absolute;
-  /* bottom:auto -> el panel mide lo que mide su contenido. Con bottom:0 se
-     estiraba siempre a toda la altura y sobraba fondo azul. */
-  top: 0; right: 0; bottom: auto;
-  max-height: 100%;
-  width: 300px;
-  background: var(--bg-sidebar);
-  border-left: 1px solid var(--border);
-  z-index: 20;
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 11px;
-  transform: translateX(100%);
-  transition: transform .3s cubic-bezier(.4,0,.2,1);
-  /* Sin scroll: el contenido se reparte en pestañas y cada una cabe entera. */
-  overflow: hidden;
-}
-#vehicle-panel.open { transform: translateX(0); }
-.vp-header { display: flex; align-items: center; justify-content: space-between; }
-.vp-title  { font-size: 14px; font-weight: 700; }
-.vp-close  { width:28px; height:28px; border-radius:6px; background:rgba(255,255,255,.1); border:1px solid var(--border-md); color:rgba(255,255,255,.6); font-size:13px; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all var(--transition); }
-.vp-close:hover { background:rgba(255,255,255,.18); color:#fff; }
-
-.vp-avatar-row { display:flex; align-items:center; gap:12px; }
-.vp-avatar { width:52px; height:52px; border-radius:50%; background:rgba(255,255,255,.1); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
-.vp-avatar svg { width:30px; height:30px; fill:rgba(255,255,255,.6); }
-.vp-id   { font-size:16px; font-weight:800; }
-.vp-ruta { font-size:11px; color:rgba(255,255,255,.5); margin-top:2px; }
-.vp-status { display:inline-flex; align-items:center; gap:5px; font-size:10px; font-weight:700; padding:4px 10px; border-radius:20px; margin-top:4px; }
-.vp-status.green { background:var(--green-dim); color:var(--green-light); }
-.vp-status.red   { background:rgba(239,68,68,.15); color:var(--red); }
-.vp-status.gray  { background:rgba(71,85,105,.3); color:#94a3b8; }
-
-.vp-section { display:flex; flex-direction:column; gap:8px; }
-.vp-section-title { font-size:10px; font-weight:700; color:rgba(255,255,255,.4); text-transform:uppercase; letter-spacing:.5px; }
-.vp-row { display:flex; justify-content:space-between; align-items:center; font-size:11px; padding:8px 10px; background:rgba(255,255,255,.05); border-radius:6px; }
-.vp-row-label { color:rgba(255,255,255,.45); }
-.vp-row-val   { font-weight:600; }
-
-.vp-gauge-row { display:flex; gap:8px; }
-.vp-gauge { flex:1; background:rgba(255,255,255,.05); border-radius:8px; padding:8px; display:flex; flex-direction:column; align-items:center; gap:4px; }
-.vp-gauge svg { width:52px; height:52px; }
-.vp-gauge-label { font-size:9px; color:rgba(255,255,255,.4); text-align:center; }
-
-.vp-actions { display:flex; gap:8px; margin-top:auto; }
-.vp-btn { flex:1; padding:10px; border-radius:var(--radius-sm); font-family:inherit; font-size:11px; font-weight:700; cursor:pointer; transition:all var(--transition); }
-.vp-btn.primary { background:var(--green); border:none; color:#fff; }
-.vp-btn.primary:hover { background:#16a34a; }
-.vp-btn.outline { background:transparent; border:1px solid var(--border-md); color:#fff; }
-.vp-btn.outline:hover { background:rgba(255,255,255,.08); }
-
-/* ── Vehicles list ── */
-.vehicles-list { display:flex; flex-direction:column; gap:6px; overflow-y:auto; flex:1; }
-
-/* ══ Panel minimizado ══
-   Al minimizar, el panel se va del todo y queda esta pastilla: el mapa se ve
-   entero pero sigue claro qué camión está seleccionado y cómo volver. */
-.vp-mini {
-  position:absolute; top:14px; right:14px; z-index:22;
-  display:flex; align-items:center; gap:9px;
-  padding:8px 12px 8px 9px; border-radius:22px;
-  background:rgba(8,15,30,.94); border:1.5px solid var(--mini-color, var(--green));
-  color:#fff; font-family:inherit; font-size:12px; font-weight:800;
-  cursor:pointer; white-space:nowrap;
-  box-shadow:0 4px 18px rgba(0,0,0,.55);
-  transition:background var(--transition);
-  /* Solo se anima la opacidad: la pastilla se coloca con `right`, así que
-     animar transform la dejaba desplazada si la animación no llegaba a
-     terminar (pestaña en segundo plano, animaciones reducidas…). */
-  animation:miniIn .22s ease-out;
-}
-.vp-mini[hidden] { display:none; }
-.vp-mini:hover  { background:rgba(20,32,58,.98); }
-.vp-mini:active { filter:brightness(.9); }
-@keyframes miniIn { from { opacity:0; } to { opacity:1; } }
-
-.vp-mini-dot {
-  width:26px; height:26px; border-radius:50%; flex-shrink:0;
-  background:var(--mini-color, var(--green));
-  display:flex; align-items:center; justify-content:center;
-}
-.vp-mini-dot .ic { width:14px; height:14px; fill:#fff; }
-.vp-mini-txt  { display:flex; flex-direction:column; align-items:flex-start; line-height:1.25; }
-.vp-mini-sub  { font-size:9px; font-weight:500; color:rgba(255,255,255,.5); }
-.vp-mini-open { color:rgba(255,255,255,.45); display:flex; }
-.vp-mini-open .ic { width:15px; height:15px; }
-
-@media (max-width:768px) {
-  .vp-mini { top:auto; bottom:calc(var(--bottom-nav-h) + 12px); right:12px; font-size:11px; }
-}
-
-/* ══ Pestañas del panel del vehículo ══ */
-.vp-head-txt { min-width:0; }
-.vp-tabs {
-  display:flex; gap:2px; padding:3px;
-  background:rgba(0,0,0,.28); border-radius:9px; flex-shrink:0;
-}
-.vp-tab {
-  flex:1; min-width:0; padding:7px 4px; border:none; border-radius:6px;
-  background:transparent; color:rgba(255,255,255,.5);
-  font-family:inherit; font-size:10px; font-weight:700; cursor:pointer;
-  transition:all var(--transition); position:relative;
-  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
-}
-.vp-tab:hover  { color:#fff; }
-.vp-tab.active { background:rgba(255,255,255,.14); color:#fff; }
-.vp-tab-badge {
-  display:inline-block; margin-left:4px; padding:0 4px; border-radius:8px;
-  background:var(--red); color:#fff; font-size:8px; line-height:13px; font-weight:800;
-}
-.vp-tab-badge[hidden] { display:none; }
-
-/* Solo se muestra la hoja activa, y es ELLA la que define la altura.
-   Antes las hojas se apilaban en posición absoluta: no aportaban altura, el
-   panel se estiraba a toda la columna y con pocos eventos quedaba un bloque
-   azul vacío enorme debajo de la lista. */
-.vp-panes { display:flex; flex-direction:column; flex:0 1 auto; min-height:0; }
-.vp-pane {
-  display:none;
-  flex-direction:column; gap:9px;
-  min-height:0; overflow-y:auto;
-}
-.vp-pane.active { display:flex; animation:paneIn .18s ease-out; }
-@keyframes paneIn { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:none; } }
-
-.vp-field { display:flex; flex-direction:column; gap:4px; }
-.vp-field-lbl { font-size:9px; font-weight:700; color:rgba(255,255,255,.4); text-transform:uppercase; letter-spacing:.4px; }
-.vp-select {
-  padding:7px 10px; border-radius:6px; font-family:inherit; font-size:11px;
-  background:rgba(255,255,255,.07); border:1px solid var(--border-md);
-  color:var(--text-1); outline:none; cursor:pointer; width:100%;
-}
-.vp-select:focus { border-color:var(--green); }
-.vp-day-row { display:flex; gap:6px; align-items:stretch; }
-.vp-day-row .vp-select { flex:1; min-width:0; }
-.vp-day-nav {
-  width:30px; flex-shrink:0; border-radius:6px; cursor:pointer;
-  background:rgba(255,255,255,.07); border:1px solid var(--border-md);
-  color:var(--text-1); font-family:inherit; font-size:15px; line-height:1;
-  transition:all var(--transition);
-}
-.vp-day-nav:hover:not(:disabled) { background:rgba(255,255,255,.16); }
-.vp-day-nav:disabled { opacity:.3; cursor:not-allowed; }
-/* El calendario nativo se ve casi negro sobre el panel azul si no se invierte */
-#vp-date::-webkit-calendar-picker-indicator { filter:invert(1); opacity:.65; cursor:pointer; }
-#vp-date::-webkit-calendar-picker-indicator:hover { opacity:1; }
-#vp-date { color-scheme:dark; }
-.vp-field:has(#vp-window) .vp-select[disabled] { opacity:.5; cursor:not-allowed; }
-.vp-select option { background:var(--bg-surface); }
-
-/* La lista crece con sus elementos; solo se desplaza si de verdad no cabe. */
-.vp-events { max-height:none; flex:0 1 auto; }
-.vp-ev { flex-shrink:0; }
-
-/* ══ Camiones fuera de cuadro ══ */
-.offscreen-pins { position:absolute; inset:0; z-index:12; pointer-events:none; }
-.off-pin {
-  position:absolute; top:0; left:0;
-  display:flex; align-items:center; gap:5px;
-  padding:4px 9px 4px 6px; border-radius:20px;
-  background:rgba(8,15,30,.92); border:1.5px solid var(--pin-color, #22c55e);
-  color:#fff; font-family:inherit; font-size:10px; font-weight:800;
-  cursor:pointer; pointer-events:auto; white-space:nowrap;
-  box-shadow:0 3px 12px rgba(0,0,0,.55);
-  transition:background var(--transition);
-}
-.off-pin:hover { background:rgba(20,32,58,.98); }
-.off-pin-arrow { display:inline-block; font-size:11px; line-height:1; color:var(--pin-color, #22c55e); }
-.off-pin-id    { letter-spacing:.2px; }
-.off-pin.paused  { border-color:#f59e0b; }
-.off-pin.paused .off-pin-arrow  { color:#f59e0b; }
-.off-pin.blocked { border-color:#ef4444; animation:markerPulseRed 1.5s ease-out infinite; }
-.off-pin.blocked .off-pin-arrow { color:#ef4444; }
-
-@media (max-width:768px) {
-  .off-pin { font-size:9px; padding:3px 7px 3px 5px; }
-}
-
-/* ══ Panel del vehículo: indicadores ══ */
-.vp-gauge-row { display:flex; gap:8px; }
-.vp-gauge svg { width:100%; height:auto; max-width:56px; }
-
-.vp-signals { display:flex; flex-direction:column; gap:7px; margin-top:2px; }
-.vp-signal  { display:flex; align-items:center; gap:8px; font-size:10px; }
-.vp-signal-ico { width:15px; text-align:center; flex-shrink:0; }
-.vp-signal-name { color:rgba(255,255,255,.5); min-width:34px; }
-/* Barritas escalonadas tipo antena: se leen de un vistazo */
-.vp-bars { display:flex; align-items:flex-end; gap:2px; height:14px; flex-shrink:0; }
-.vp-bar  { width:4px; border-radius:1px; background:rgba(255,255,255,.16); transition:background var(--transition); }
-.vp-bar:nth-child(1){height:5px} .vp-bar:nth-child(2){height:8px}
-.vp-bar:nth-child(3){height:11px} .vp-bar:nth-child(4){height:14px}
-.vp-signal-val { margin-left:auto; font-weight:700; text-align:right; }
-
-/* ── Recorrido ── */
-.vp-trail-stats {
-  display:grid; grid-template-columns:repeat(3,1fr); gap:6px;
-}
-.vp-trail-stat {
-  background:rgba(255,255,255,.05); border-radius:6px; padding:7px 6px; text-align:center;
-}
-.vp-trail-k { font-size:8px; color:rgba(255,255,255,.45); text-transform:uppercase; letter-spacing:.3px; }
-.vp-trail-v { font-size:12px; font-weight:800; margin-top:2px; }
-.vp-trail-empty { grid-column:1/-1; font-size:10px; color:rgba(255,255,255,.45); padding:6px 2px; }
-.vp-trail-btns { display:flex; gap:8px; }
-.vp-trail-btns .vp-btn { padding:9px 6px; font-size:10px; }
-.vp-check { display:flex; align-items:center; gap:7px; font-size:10px; color:rgba(255,255,255,.65); cursor:pointer; }
-.vp-check input { accent-color:var(--green); cursor:pointer; }
-.vp-snap-note { font-size:9px; line-height:1.5; color:rgba(255,255,255,.45); }
-.vp-snap-note.warn { color:#fcd34d; }
-.vp-link {
-  background:none; border:none; padding:0; cursor:pointer;
-  font-family:inherit; font-size:10px; font-weight:700; color:var(--green-light);
-  text-decoration:underline; text-underline-offset:2px; align-self:flex-start;
-}
-.vp-link:hover { color:#86efac; }
-
-/* Resultado de la prueba de conexión al servidor de ajuste */
-.osrm-result { font-size:11px; line-height:1.7; border-radius:var(--radius-sm); padding:11px 13px; }
-.osrm-result.ok   { background:rgba(34,197,94,.10);  border:1px solid rgba(74,222,128,.35); }
-.osrm-result.bad  { background:rgba(239,68,68,.10);  border:1px solid rgba(239,68,68,.35); }
-.osrm-result.wait { background:var(--bg-raised);     border:1px solid var(--border); color:var(--text-2); }
-.osrm-result b { color:var(--text-1); }
-
-/* ══ Reproductor del recorrido ══ */
-.playbar {
-  position:absolute; left:50%; bottom:16px; transform:translateX(-50%);
-  z-index:25; width:min(520px, calc(100% - 28px));
-  background:rgba(8,15,30,.95); border:1px solid var(--border-md);
-  border-radius:14px; padding:12px 14px 10px;
-  box-shadow:0 12px 40px rgba(0,0,0,.6);
-  display:flex; flex-direction:column; gap:9px;
-  animation:pbIn .25s cubic-bezier(.34,1.2,.64,1);
-}
-.playbar[hidden] { display:none; }
-@keyframes pbIn { from { opacity:0; transform:translate(-50%, 14px); } to { opacity:1; transform:translate(-50%, 0); } }
-
-.pb-top { display:flex; align-items:center; gap:11px; }
-.pb-play {
-  width:38px; height:38px; border-radius:50%; flex-shrink:0;
-  background:var(--green); border:none; color:#fff; font-size:14px; cursor:pointer;
-  display:flex; align-items:center; justify-content:center;
-  transition:background var(--transition), transform .1s;
-}
-.pb-play:hover { background:#16a34a; }
-.pb-play:active { transform:scale(.94); }
-/* El reloj del recorrido es justo lo que hay que mirar a 1×, así que se le da
-   un ancho mínimo: antes los botones de velocidad lo aplastaban hasta 0 px. */
-.pb-info { flex:1; min-width:78px; }
-.pb-veh   { font-size:12px; font-weight:800; }
-.pb-clock { font-size:11px; color:var(--green-light); font-variant-numeric:tabular-nums; margin-top:1px; }
-/* Al añadir el 1× son seis botones: en pantallas angostas la fila envuelve a
-   un segundo renglón en vez de robarle el ancho al reloj. */
-.pb-speeds { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:3px; }
-.pb-speed {
-  font-family:inherit; font-size:10px; font-weight:700; padding:4px 7px;
-  border-radius:6px; cursor:pointer; border:1px solid var(--border);
-  background:rgba(255,255,255,.06); color:var(--text-2); transition:all var(--transition);
-}
-.pb-speed:hover  { color:var(--text-1); border-color:var(--border-md); }
-.pb-speed.active { background:var(--green-dim); border-color:rgba(74,222,128,.5); color:var(--green-light); }
-/* El 1× va marcado: es la velocidad real y la que se toma por omisión, así que
-   conviene que se distinga de los multiplicadores aunque no esté seleccionado. */
-.pb-speed.pb-real { border-color:rgba(74,222,128,.35); color:var(--green-light); }
-.pb-speed.pb-real.active { border-color:rgba(74,222,128,.7); }
-.pb-close {
-  width:26px; height:26px; border-radius:6px; flex-shrink:0;
-  background:rgba(255,255,255,.08); border:1px solid var(--border-md);
-  color:rgba(255,255,255,.6); font-size:12px; cursor:pointer;
-}
-.pb-close:hover { background:rgba(255,255,255,.18); color:#fff; }
-
-.pb-scrub { -webkit-appearance:none; appearance:none; width:100%; height:5px; border-radius:3px; background:var(--bg-raised); outline:none; cursor:pointer; }
-.pb-scrub::-webkit-slider-thumb {
-  -webkit-appearance:none; width:15px; height:15px; border-radius:50%;
-  background:var(--green-light); border:2px solid #08111f; cursor:pointer;
-  box-shadow:0 1px 5px rgba(0,0,0,.5);
-}
-.pb-scrub::-moz-range-thumb {
-  width:15px; height:15px; border-radius:50%; background:var(--green-light);
-  border:2px solid #08111f; cursor:pointer;
-}
-.pb-foot { display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:9px; color:rgba(255,255,255,.45); }
-.pb-stat {
-  color:var(--text-1); font-weight:700;
-  display:flex; align-items:center; gap:7px;
-  min-width:0; flex:1; justify-content:center;
-  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-}
-.pb-stat .ic  { width:12px; height:12px; }
-.pb-sep       { color:rgba(255,255,255,.28); font-weight:400; }
-.pb-pct       { color:var(--green-light); font-variant-numeric:tabular-nums; }
-.pb-foot > span:first-child, .pb-foot > span:last-child { flex-shrink:0; white-space:nowrap; }
-
-/* ── Reproductor plegado ──
-   Queda SOLO la flecha: el mapa se ve entero. La reproducción no se detiene,
-   sigue corriendo por debajo. */
-.playbar.collapsed {
-  width:auto; min-width:0; padding:0; gap:0;
-  border-radius:50%; background:rgba(8,15,30,.94);
-  box-shadow:0 4px 18px rgba(0,0,0,.55);
-}
-.playbar.collapsed .pb-top { gap:0; }
-/* Todo fuera menos la flecha (el cierre ✕ también: primero se despliega) */
-.playbar.collapsed .pb-play,
-.playbar.collapsed .pb-info,
-.playbar.collapsed .pb-speeds,
-.playbar.collapsed .pb-scrub,
-.playbar.collapsed .pb-foot,
-.playbar.collapsed .pb-close:not(#pb-collapse) { display:none; }
-
-.playbar.collapsed #pb-collapse {
-  width:40px; height:40px; border-radius:50%;
-  background:transparent; border:none;
-}
-.playbar.collapsed #pb-collapse .ic { width:20px; height:20px; }
-.playbar.collapsed #pb-collapse:hover { background:rgba(255,255,255,.12); }
-
-/* Mientras reproduce, el borde se tiñe: así se sabe que sigue en marcha aunque
-   no se vea ningún control. */
-.playbar.collapsed.playing { border-color:var(--green); }
-
-/* La flecha gira para indicar que ahora despliega */
-#pb-collapse .ic { transition:transform .2s; }
-.playbar.collapsed #pb-collapse .ic { transform:rotate(180deg); }
-
-@media (max-width:768px) {
-  .playbar { bottom:12px; padding:10px 12px 9px; }
-  .pb-speeds { gap:2px; }
-  .pb-speed  { padding:3px 5px; font-size:9px; }
-  .vp-trail-btns { flex-direction:column; }
-}
-
-/* ── Panel de eventos de la flota ── */
-#events-panel {
-  position: absolute;
-  top: 0; right: 0; bottom: 0;
-  width: 320px;
-  background: var(--bg-sidebar);
-  border-left: 1px solid var(--border);
-  z-index: 21;
-  display: flex; flex-direction: column;
-  transform: translateX(100%);
-  transition: transform .3s cubic-bezier(.4,0,.2,1);
-}
-#events-panel.open { transform: translateX(0); }
-.ep-header {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 14px 16px 12px; border-bottom: 1px solid var(--border); flex-shrink: 0;
-}
-.ep-title { font-size: 14px; font-weight: 700; }
-.ep-filter {
-  padding: 10px 16px; border-bottom: 1px solid var(--border); flex-shrink: 0;
-}
-.ep-list { flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; }
-.ev-item {
-  display: flex; gap: 9px; align-items: flex-start;
-  padding: 9px 10px; border-radius: 8px; cursor: pointer;
-  background: rgba(255,255,255,.05);
-  border: 1px solid transparent; border-left: 3px solid var(--ev-color, #94a3b8);
-  transition: all var(--transition);
-}
-.ev-item:hover { background: rgba(255,255,255,.10); border-color: rgba(255,255,255,.18); border-left-color: var(--ev-color, #94a3b8); }
-.ev-icon { font-size: 14px; line-height: 1.2; flex-shrink: 0; }
-.ev-main { flex: 1; min-width: 0; }
-.ev-top  { display: flex; align-items: baseline; gap: 6px; }
-.ev-veh  { font-size: 12px; font-weight: 800; }
-.ev-when { font-size: 9px; color: rgba(255,255,255,.45); margin-left: auto; white-space: nowrap; }
-.ev-label{ font-size: 10px; font-weight: 700; color: var(--ev-color, #cbd5e1); margin-top: 2px; }
-.ev-meta { font-size: 9px; color: rgba(255,255,255,.45); margin-top: 3px; }
-.ev-empty { text-align: center; font-size: 11px; color: rgba(255,255,255,.5); padding: 30px 12px; line-height: 1.6; }
-
-/* Eventos dentro del panel del vehículo */
-.vp-events { display: flex; flex-direction: column; gap: 5px; max-height: 168px; overflow-y: auto; }
-.vp-ev {
-  display: flex; align-items: center; gap: 7px;
-  font-size: 10px; padding: 6px 9px; border-radius: 6px;
-  background: rgba(255,255,255,.05); border-left: 2px solid var(--ev-color, #94a3b8);
-}
-.vp-ev-when { margin-left: auto; color: rgba(255,255,255,.45); font-size: 9px; white-space: nowrap; }
-.vp-alert {
-  display: flex; align-items: center; gap: 8px;
-  padding: 9px 11px; border-radius: 8px; font-size: 11px; font-weight: 700;
-  background: rgba(245,158,11,.16); color: #fcd34d; border: 1px solid rgba(245,158,11,.3);
-}
-.vp-alert.blocked { background: rgba(239,68,68,.16); color: #fca5a5; border-color: rgba(239,68,68,.3); }
-
-/* ── Dibujo de área para la ruta automática ── */
-.draw-hint {
-  position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
-  z-index: 30;
-  background: rgba(8,15,30,.94); border: 1px solid var(--border-md);
-  border-radius: 20px; padding: 9px 16px;
-  font-size: 11px; font-weight: 700; color: var(--text-1);
-  box-shadow: 0 6px 22px rgba(0,0,0,.5);
-  display: none; align-items: center; gap: 10px;
-}
-.draw-hint.show { display: flex; }
-.draw-hint button {
-  background: rgba(255,255,255,.1); border: 1px solid var(--border-md);
-  color: var(--text-1); font-family: inherit; font-size: 10px; font-weight: 700;
-  padding: 4px 10px; border-radius: 12px; cursor: pointer;
-}
-.map-stage.drawing #map .maplibregl-canvas { cursor: crosshair !important; }
-
-/* ── Modal de nueva ruta ── */
-.tabs { display: flex; gap: 4px; background: var(--bg-raised); padding: 4px; border-radius: var(--radius-sm); }
-.tab-btn {
-  flex: 1; padding: 8px 10px; border: none; border-radius: 6px; cursor: pointer;
-  background: transparent; color: var(--text-2);
-  font-family: inherit; font-size: 11px; font-weight: 700; transition: all var(--transition);
-}
-.tab-btn.active { background: var(--bg-surface); color: var(--text-1); }
-.tab-pane { display: none; flex-direction: column; gap: 14px; }
-.tab-pane.active { display: flex; }
-
-.ai-step {
-  border: 1px solid var(--border); border-radius: var(--radius-sm);
-  padding: 12px 14px; display: flex; flex-direction: column; gap: 10px;
-  background: var(--bg-raised);
-}
-.ai-step-head { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 800; }
-.ai-step-num {
-  width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0;
-  background: var(--blue); color: #fff; font-size: 10px; font-weight: 800;
-  display: flex; align-items: center; justify-content: center;
-}
-.ai-step.done .ai-step-num { background: var(--green); }
-.ai-result {
-  font-size: 11px; line-height: 1.6; color: var(--text-1);
-  background: rgba(255,255,255,.04); border-radius: 6px; padding: 10px 12px;
-}
-.ai-result .ai-k { color: var(--text-2); }
-.ai-badge {
-  display: inline-flex; align-items: center; gap: 5px;
-  font-size: 9px; font-weight: 800; padding: 3px 9px; border-radius: 20px;
-}
-.ai-badge.ia   { background: rgba(139,92,246,.2); color: #c4b5fd; }
-.ai-badge.heur { background: rgba(245,158,11,.18); color: #fcd34d; }
-.ai-note {
-  font-size: 10px; line-height: 1.6; color: var(--text-2);
-  border-left: 2px solid var(--border-md); padding-left: 10px;
-}
-.street-names { font-size: 10px; color: var(--text-2); line-height: 1.7; max-height: 84px; overflow-y: auto; }
-.pl-cov { display: flex; flex-direction: column; gap: 6px; }
-.pl-cov input[type=range] { width: 100%; accent-color: var(--green); }
-.pl-cov-scale { display: flex; justify-content: space-between; font-size: 9px; color: var(--text-2); }
-
-/* ── RESPONSIVE ── */
-@media (max-width: 768px) {
-  .map-actions {
-    top: auto;
-    bottom: calc(var(--bottom-nav-h) + 14px);
-    left: 50%;
-    transform: translateX(-50%);
-    right: auto;
-    flex-direction: row;
-    gap: 8px;
-  }
-  /* Botones más pequeños en mobile */
-  .map-actions .btn-primary,
-  .map-actions .btn-secondary {
-    font-size: 11px;
-    padding: 7px 12px;
-    gap: 4px;
-  }
-  .map-actions .btn-primary svg,
-  .map-actions .btn-secondary svg {
-    width: 11px; height: 11px;
-  }
-
-  /* Panel vehículo desde abajo en mobile */
-  #vehicle-panel {
-    width: 100%;
-    top: auto;
-    height: min(62vh, 100%);
-    border-left: none;
-    border-top: 1px solid var(--border);
-    border-radius: 20px 20px 0 0;
-    transform: translateY(100%);
-    transition: transform .35s cubic-bezier(.4,0,.2,1);
-  }
-  #vehicle-panel.open { transform: translateY(0); }
-
-  /* Panel de eventos también desde abajo */
-  #events-panel {
-    width: 100%;
-    top: auto;
-    height: min(70vh, 100%);
-    border-left: none;
-    border-top: 1px solid var(--border);
-    border-radius: 20px 20px 0 0;
-    transform: translateY(100%);
-    transition: transform .35s cubic-bezier(.4,0,.2,1);
-  }
-  #events-panel.open { transform: translateY(0); }
-
-  .map-filters { padding: 7px 10px; }
-  .inc-chip    { font-size: 10px; padding: 5px 9px; }
-  .mf-label    { display: none; }
-  .alert-strip {
-    padding: 8px 10px; gap: 8px;
-    flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin;
-  }
-  .as-title, .as-pill { flex-shrink: 0; }
-  .draw-hint   { font-size: 10px; padding: 8px 12px; width: max-content; max-width: calc(100% - 24px); }
-}
-
-/* ══ Barras plegables (lista de camiones e incidencias) ══ */
-.sidebar { transition: width .2s ease, min-width .2s ease, padding .2s ease; }
-.sb-toggle {
-  display:flex; align-items:center; justify-content:center; flex-shrink:0;
-  width:100%; height:24px; border-radius:6px; margin-bottom:2px;
-  background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.15);
-  color:rgba(255,255,255,.75); font-family:inherit; font-size:14px; line-height:1; cursor:pointer;
-  transition:background var(--transition), color var(--transition);
-}
-.sb-toggle:hover { background:rgba(255,255,255,.16); color:#fff; }
-.sidebar.collapsed { width:36px; min-width:36px; padding:12px 5px; }
-.sidebar.collapsed > :not(.sb-toggle) { display:none; }
-.sidebar.collapsed .sb-toggle { margin-bottom:0; }
-
-.mf-wrap { display:flex; align-items:stretch; flex-shrink:0; background:var(--bg-surface); border-bottom:1px solid var(--border); }
-.mf-wrap .map-filters { flex:1; min-width:0; border-bottom:0; }
-.mf-toggle {
-  display:flex; align-items:center; gap:6px; flex-shrink:0; padding:0 10px;
-  background:transparent; border:0; border-right:1px solid var(--border);
-  color:var(--text-2); font-family:inherit; font-size:10px; font-weight:700;
-  text-transform:uppercase; letter-spacing:.5px; cursor:pointer;
-}
-.mf-toggle:hover { color:var(--text-1); background:rgba(255,255,255,.04); }
-.mf-toggle-label { display:none; }
-.mf-wrap.collapsed .map-filters { display:none; }
-.mf-wrap.collapsed .mf-toggle { border-right:0; padding:6px 12px; }
-.mf-wrap.collapsed .mf-toggle-label { display:inline; }
-
-/* La pastilla del camión minimizado va debajo de los botones para no taparlos. */
-@media (min-width:769px) { .vp-mini { top:58px; } }
-
-/* ══ Planeación por zona ══ */
-.draw-hint [hidden] { display:none !important; }
-.pl-colors { display:flex; align-items:center; gap:6px; flex-wrap:wrap; min-height:38px; }
-.pl-swatch { width:22px; height:22px; padding:0; border-radius:50%; border:2px solid transparent; cursor:pointer; }
-.pl-swatch.active { border-color:#fff; box-shadow:0 0 0 2px rgba(255,255,255,.25); }
-.pl-color-input { width:30px; height:26px; padding:0; border:0; background:none; cursor:pointer; }
-.pl-btn-row { display:flex; gap:8px; flex-wrap:wrap; }
-.pl-btn-row > * { flex:1 1 auto; justify-content:center; }
-.ai-saved { color:var(--green-light); }
-
-/* ══ Nueva ruta en una sola pestaña ══ */
-.pl-more { border:1px solid var(--border); border-radius:var(--radius-sm); padding:8px 12px; display:flex; flex-direction:column; gap:10px; }
-.pl-more > summary { cursor:pointer; font-size:11px; font-weight:700; color:var(--text-2); }
-.pl-more[open] > summary { margin-bottom:8px; }
-.pl-modes { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-.pl-mode { position:relative; display:flex; flex-direction:column; gap:3px; padding:10px 12px 10px 34px; border:1px solid var(--border-md); border-radius:var(--radius-sm); cursor:pointer; background:rgba(255,255,255,.03); }
-.pl-mode input { position:absolute; left:12px; top:12px; margin:0; accent-color:var(--blue); }
-.pl-mode:has(input:checked) { border-color:var(--blue); background:rgba(59,130,246,.12); }
-.pl-mode:has(input:focus-visible) { outline:2px solid var(--blue); outline-offset:2px; }
-.pl-mode-title { font-size:12px; font-weight:800; }
-.pl-mode-desc { font-size:10px; line-height:1.5; color:var(--text-2); }
-.pl-mode-panel { display:flex; flex-direction:column; gap:10px; }
-.pl-mode-panel[hidden], .pl-switch[hidden], #pl-timeline-info[hidden] { display:none !important; }
-.pl-switch { display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border:1px solid var(--border); border-radius:var(--radius-sm); cursor:pointer; }
-.pl-switch input { margin-top:2px; accent-color:var(--green); flex-shrink:0; }
-.pl-switch strong { font-size:12px; display:block; }
-.pl-switch small { display:block; font-size:10px; line-height:1.5; color:var(--text-2); margin-top:2px; }
-@media (max-width:560px) { .pl-modes { grid-template-columns:1fr; } }
-
-/* ══ Acabado: tarjetas de datos, texto flotante, cerrar y campos ══ */
-/* Texto flotante del mapa (mismo lenguaje que el de Quejas) */
-.maplibregl-popup.rl-popup .maplibregl-popup-content {
-  background: rgba(8,15,30,.96); color: var(--text-1);
-  border: 1px solid rgba(255,255,255,.16); border-radius: 12px;
-  padding: 14px 16px 12px; min-width: 232px; max-width: 300px;
-  font-family: 'Montserrat', sans-serif; box-shadow: 0 14px 36px rgba(0,0,0,.55);
-  animation: rlPopIn .16s ease-out;
-}
-.maplibregl-popup.rl-popup.maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
-.maplibregl-popup.rl-popup.maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
-.maplibregl-popup.rl-popup.maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip { border-top-color: rgba(8,15,30,.96); }
-.maplibregl-popup.rl-popup.maplibregl-popup-anchor-top .maplibregl-popup-tip,
-.maplibregl-popup.rl-popup.maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
-.maplibregl-popup.rl-popup.maplibregl-popup-anchor-top-right .maplibregl-popup-tip { border-bottom-color: rgba(8,15,30,.96); }
-.maplibregl-popup.rl-popup.maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: rgba(8,15,30,.96); }
-.maplibregl-popup.rl-popup.maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: rgba(8,15,30,.96); }
-.maplibregl-popup.rl-popup .maplibregl-popup-close-button {
-  top: 9px; right: 9px; width: 26px; height: 26px; padding: 0; border-radius: 8px;
-  border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.08);
-  color: rgba(255,255,255,.85); font-size: 17px; line-height: 1; cursor: pointer;
-  display: flex; align-items: center; justify-content: center; transition: background .15s, color .15s;
-}
-.maplibregl-popup.rl-popup .maplibregl-popup-close-button:hover { background: rgba(255,255,255,.18); color: #fff; }
-@keyframes rlPopIn { from { opacity: 0; transform: translateY(4px) scale(.98); } to { opacity: 1; transform: none; } }
-.rl-pop-title { font-size: 14px; font-weight: 800; line-height: 1.25; padding-right: 34px; }
-.rl-pop-sub { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 4px; font-size: 11px; color: var(--text-2); }
-.rl-chip { display: inline-flex; align-items: center; font-size: 10px; font-weight: 700; padding: 2px 9px; border-radius: 20px; background: rgba(255,255,255,.09); color: var(--text-1); white-space: nowrap; }
-.rl-chip.on  { background: rgba(34,197,94,.16); color: #86efac; }
-.rl-chip.off { background: rgba(148,163,184,.16); color: #cbd5e1; }
-.rl-pop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin: 12px 0 2px; }
-.rl-pop-k { font-size: 9px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-2); }
-.rl-pop-v { margin-top: 1px; font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.rl-pop-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.1); font-size: 11px; }
-.rl-pop-btn { padding: 5px 12px; border-radius: 8px; border: 1px solid var(--border-md); background: rgba(255,255,255,.08); color: var(--text-1); font: 700 11px 'Montserrat', sans-serif; cursor: pointer; transition: background .15s; }
-.rl-pop-btn:hover { background: rgba(255,255,255,.18); }
-.rl-pop-note { margin-top: 8px; font-size: 10px; color: var(--text-2); }
-
-/* Botón de cerrar (X): más grande, con contraste y foco visible */
-.modal-close, .vp-close { width: 32px; height: 32px; border-radius: 8px; color: rgba(255,255,255,.8); }
-.modal-close svg, .vp-close svg { width: 14px; height: 14px; }
-.modal-close:hover, .vp-close:hover { background: rgba(255,255,255,.16); color: #fff; }
-.modal-close:focus-visible, .vp-close:focus-visible, .maplibregl-popup-close-button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-
-/* Datos de la ruta como tarjetas */
-.rl-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; }
-.rl-stat { background: rgba(255,255,255,.05); border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; }
-.rl-stat b { display: block; font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.rl-stat span { display: block; margin-top: 2px; font-size: 9px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-2); }
-.rl-stat.ok b { color: #86efac; }
-.rl-stat.warn b { color: #fcd34d; }
-.rl-stats-note { grid-column: 1 / -1; font-size: 10px; line-height: 1.55; color: var(--text-2); }
-
-/* Formularios y pasos: relieve y foco más cuidados */
-.ai-step { border-radius: 12px; }
-.ai-step-head { font-size: 12px; letter-spacing: .01em; }
-.form-input:focus, .form-select:focus, .form-textarea:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(59,130,246,.22); }
-</style>
-<link rel="stylesheet" href="mobile.css?v=295c2845"/>
 <!-- rl-hints:start -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin/>
 <link rel="preconnect" href="https://psbxfrwcubgwmycztiqu.supabase.co" crossorigin/>
-<link rel="preconnect" href="https://api.maptiler.com" crossorigin/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link rel="modulepreload" href="icons.js?v=295c2845"/>
-<link rel="modulepreload" href="db.js?v=295c2845"/>
-<link rel="modulepreload" href="panel-client.js?v=295c2845"/>
-<link rel="modulepreload" href="events.js?v=295c2845"/>
-<link rel="modulepreload" href="service-stats.js?v=295c2845"/>
-<link rel="modulepreload" href="municipal-catalog.js?v=295c2845"/>
-<link rel="modulepreload" href="fleet-schedule.js?v=295c2845"/>
-<link rel="modulepreload" href="html-text.js?v=295c2845"/>
-<link rel="modulepreload" href="business-places.js?v=295c2845"/>
-<link rel="modulepreload" href="bridge-auth.js?v=295c2845"/>
-<link rel="modulepreload" href="vehicle-colors.js?v=295c2845"/>
-<link rel="modulepreload" href="trail.js?v=295c2845"/>
-<link rel="modulepreload" href="fleet-ui.js?v=295c2845"/>
-<link rel="modulepreload" href="route-planning.js?v=295c2845"/>
-<link rel="modulepreload" href="geo.js?v=295c2845"/>
-<link rel="modulepreload" href="route-learning.js?v=295c2845"/>
-<link rel="modulepreload" href="route-watch.js?v=295c2845"/>
-<link rel="modulepreload" href="route-wizard.js?v=295c2845"/>
-<link rel="modulepreload" href="ai-routing.js?v=295c2845"/>
-<link rel="modulepreload" href="ai-recovery.js?v=295c2845"/>
-<link rel="modulepreload" href="admin-tools.js?v=295c2845"/>
-<link rel="modulepreload" href="db-errors.js?v=295c2845"/>
-<link rel="modulepreload" href="dump-sites.js?v=295c2845"/>
-<link rel="modulepreload" href="schedules.js?v=295c2845"/>
-<link rel="modulepreload" href="route-player.js?v=295c2845"/>
-<link rel="modulepreload" href="route-playback.js?v=295c2845"/>
+<link rel="modulepreload" href="icons.js?v=6f5d4882"/>
+<link rel="modulepreload" href="v2-shell.js?v=6f5d4882"/>
+<link rel="modulepreload" href="db.js?v=6f5d4882"/>
+<link rel="modulepreload" href="panel-client.js?v=6f5d4882"/>
+<link rel="modulepreload" href="events.js?v=6f5d4882"/>
+<link rel="modulepreload" href="service-stats.js?v=6f5d4882"/>
+<link rel="modulepreload" href="html-text.js?v=6f5d4882"/>
+<link rel="modulepreload" href="v2-map-style.js?v=6f5d4882"/>
+<link rel="modulepreload" href="bridge-auth.js?v=6f5d4882"/>
+<link rel="modulepreload" href="vehicle-colors.js?v=6f5d4882"/>
+<link rel="modulepreload" href="trail.js?v=6f5d4882"/>
+<link rel="modulepreload" href="fleet-ui.js?v=6f5d4882"/>
+<link rel="modulepreload" href="route-planning.js?v=6f5d4882"/>
+<link rel="modulepreload" href="geo.js?v=6f5d4882"/>
+<link rel="modulepreload" href="route-learning.js?v=6f5d4882"/>
+<link rel="modulepreload" href="route-watch.js?v=6f5d4882"/>
+<link rel="modulepreload" href="route-wizard.js?v=6f5d4882"/>
+<link rel="modulepreload" href="ai-routing.js?v=6f5d4882"/>
+<link rel="modulepreload" href="ai-recovery.js?v=6f5d4882"/>
+<link rel="modulepreload" href="admin-tools.js?v=6f5d4882"/>
+<link rel="modulepreload" href="db-errors.js?v=6f5d4882"/>
+<link rel="modulepreload" href="dump-sites.js?v=6f5d4882"/>
+<link rel="modulepreload" href="schedules.js?v=6f5d4882"/>
+<link rel="modulepreload" href="route-player.js?v=6f5d4882"/>
+<link rel="modulepreload" href="route-playback.js?v=6f5d4882"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/+esm"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/functions-js@2.116.0/+esm"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/realtime-js@2.116.0/+esm"/>
@@ -839,42 +57,32 @@
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/tslib@2.8.1/+esm"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/phoenix@0.4.5/+esm"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/iceberg-js@0.8.1/+esm"/>
-<link rel="preload" as="fetch" href="https://api.maptiler.com/maps/019ce0a5-32b2-7581-b623-7e96b2b2898e/style.json?key=Gunxj5fPn1CLzgDqQOZb" crossorigin/>
 <!-- rl-hints:end -->
 </head>
-<body>
-<div class="shell">
+<body data-shell="v2">
+<div class="app">
+  <div class="main" data-title="Mapa en vivo" data-sub="Flota en tiempo real">
+    <section class="view mapview">
 
-  <div class="topbar"></div>
-
-  <div class="body-layout">
-
-    <!-- SIDEBAR -->
-    <div class="sidebar">
-      <button class="sb-toggle" id="sb-toggle" type="button" aria-expanded="true" title="Ocultar la lista de camiones">‹</button>
-      <input class="sidebar-search" id="search-input" placeholder="Buscar vehículo…"/>
-      <div class="filter-tabs">
-        <button class="ftab active" onclick="filterVehicles('all',this)">Todas</button>
-        <button class="ftab" onclick="filterVehicles('active',this)">Activas</button>
-        <button class="ftab" onclick="filterVehicles('averia',this)">Averías</button>
+    <!-- Camiones: tarjeta flotante sobre el mapa -->
+    <aside class="sidebar units" aria-label="Camiones">
+      <div class="units-h">
+        <div class="units-t"><h2>Camiones</h2><span class="muted" id="units-n"></span>
+          <button class="icon-btn sm ghost" id="sb-toggle" type="button" aria-expanded="true" aria-label="Ocultar la lista de camiones" title="Ocultar la lista de camiones"><i data-lucide="panel-left-close"></i></button></div>
+        <label class="search"><i data-lucide="search"></i><input id="search-input" placeholder="Buscar camión o placas" aria-label="Buscar camión"/></label>
+        <div class="filter-tabs">
+          <button class="ftab active" onclick="filterVehicles('all',this)">Todos</button>
+          <button class="ftab" onclick="filterVehicles('active',this)">Activos</button>
+          <button class="ftab" onclick="filterVehicles('averia',this)">En taller o baja</button>
+        </div>
       </div>
-      <div class="vehicles-list" id="vehicles-list"></div>
-      <div class="sidebar-footer">
-        <button class="btn-sidebar" id="btn-new-truck">+ Nuevo camión</button>
-      </div>
-    </div>
+      <div class="vehicles-list ulist" id="vehicles-list"></div>
+      <div class="units-f"><button class="btn" id="btn-new-truck" type="button"><i data-lucide="plus"></i>Agregar camión</button></div>
+    </aside>
+    <button class="float units-open" id="units-open" type="button" hidden><i data-lucide="panel-left-open"></i>Camiones <b id="units-open-n"></b></button>
 
     <!-- MAPA -->
     <div class="map-wrap">
-
-      <!-- Filtros por tipo de incidencia -->
-      <div class="mf-wrap" id="mf-wrap">
-        <button class="mf-toggle" id="mf-toggle" type="button" aria-expanded="true" title="Ocultar las incidencias"><span class="mf-chev">▾</span><span class="mf-toggle-label">Incidencias</span></button>
-        <div class="map-filters" id="map-filters">
-          <span class="mf-label">Incidencias</span>
-          <span style="font-size:11px;color:var(--text-2)">cargando…</span>
-        </div>
-      </div>
 
       <!-- Alerta de camiones pausados / con bloqueo -->
       <div class="alert-strip" id="alert-strip" hidden></div>
@@ -911,23 +119,14 @@
           </div>
         </div>
 
-      <div class="map-actions">
-        <button class="btn-primary" id="btn-new-route">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="white"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
-          Nueva ruta
-        </button>
-        <button class="btn-secondary" id="btn-plans" type="button" onclick="togglePlans()">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M11.99 18.54l-7.37-5.73L3 14.07l9 7 9-7-1.63-1.27-7.38 5.74zM12 16l7.36-5.73L21 9l-9-7-9 7 1.63 1.27L12 16z"/></svg>
-          Zonas
-        </button>
-        <button class="btn-secondary" id="btn-events" onclick="toggleEventsPanel()">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zM7 7h10v2H7V7zm0 4h10v2H7v-2zm0 4h7v2H7v-2z"/></svg>
-          Eventos
-        </button>
-        <button class="btn-secondary" id="btn-rutas" onclick="toggleRoutes(this)">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 3l-.16.03L15 5.1 9 3 3.36 4.9c-.21.07-.36.25-.36.48V20.5c0 .28.22.5.5.5l.16-.03L9 18.9l6 2.1 5.64-1.9c.21-.07.36-.25.36-.48V3.5c0-.28-.22-.5-.5-.5zM15 19l-6-2.11V5l6 2.11V19z"/></svg>
-          Mostrar recorridos
-        </button>
+      <div class="map-actions maptools">
+        <button class="tool-btn" id="btn-events" type="button" onclick="toggleEventsPanel()" title="Alertas y eventos de la flota"><i data-lucide="triangle-alert"></i><span class="lbl">Alertas</span><span class="n" id="alerts-n" hidden></span></button>
+        <div class="layers" id="map-layers" role="group" aria-label="Capas del mapa">
+          <button id="btn-rutas" type="button" onclick="toggleRoutes(this)" title="Recorridos de hoy"><i data-lucide="spline"></i><span>Recorridos</span></button>
+          <button id="btn-plans" type="button" onclick="togglePlans()" title="Zonas de cada ruta"><i data-lucide="hexagon"></i><span>Zonas</span></button>
+        </div>
+        <a class="tool-btn" href="page-10.html" title="Rutas y horarios"><i data-lucide="route"></i><span class="lbl">Rutas y horarios</span></a>
+        <button class="tool-btn primary" id="btn-new-route" type="button" title="Nueva ruta"><i data-lucide="plus"></i><span class="lbl">Nueva ruta</span></button>
       </div>
 
         <!-- Panel minimizado: deja el mapa despejado sin perder el camión -->
@@ -937,9 +136,18 @@
         <!-- Panel de eventos de toda la flota -->
         <div id="events-panel">
           <div class="ep-header">
-            <span class="ep-title"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zM7 7h10v2H7V7zm0 4h10v2H7v-2zm0 4h7v2H7v-2z"/></svg> Eventos de los camiones</span>
+            <span class="ep-title"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zM7 7h10v2H7V7zm0 4h10v2H7v-2zm0 4h7v2H7v-2z"/></svg> Alertas y eventos</span>
             <button class="vp-close" onclick="closeEventsPanel()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
           </div>
+          <!-- Filtros por tipo de incidencia -->
+          <div class="mf-wrap" id="mf-wrap">
+            <button class="mf-toggle" id="mf-toggle" type="button" aria-expanded="true" title="Ocultar las incidencias"><span class="mf-chev">▾</span><span class="mf-toggle-label">Incidencias</span></button>
+            <div class="map-filters" id="map-filters">
+              <span class="mf-label">Incidencias</span>
+              <span style="font-size:11px;color:var(--text-2)">cargando…</span>
+            </div>
+          </div>
+
           <div class="ep-filter">
             <select class="form-select" id="ev-type-filter" style="font-size:12px;padding:8px 12px">
               <option value="all">Todos los tipos de evento</option>
@@ -1049,14 +257,13 @@
       </div>
       </div><!-- /map-stage -->
     </div>
+    </section>
   </div>
-
-  <nav class="bottom-nav"></nav>
 </div>
 
 <!-- ══ MODAL: SERVIDOR DE AJUSTE A CALLES ══ -->
 <div class="modal-overlay" id="osrm-modal">
-  <div class="modal">
+  <div class="dialog" role="dialog">
     <div class="modal-header">
       <span class="modal-title">Servidor de ajuste a calles</span>
       <button class="modal-close" data-close-osrm="1" aria-label="Cerrar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
@@ -1243,41 +450,41 @@
 
 <script type="module" id="rl-icons-bridge">
   /* Publica window.rlIcon antes de que shared.js pinte nada. */
-  import './icons.js?v=295c2845';
+  import './icons.js?v=6f5d4882';
 </script>
-<script src="shared.js?v=295c2845"></script>
+<script src="shared.js?v=6f5d4882"></script>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script type="module">
+import './v2-shell.js?v=6f5d4882';
 import {
   getVehicles, getTelemetry, getGpsLogs, fetchTrailWindow, subscribeVehicleGps, subscribeFleetPositions,
   TRAIL_WINDOWS, DEFAULT_TRAIL_WINDOW, todayIso, capacityPct, capacityLabel,
   getRoutesByVehicle, getVehicleCrew, getFleetEvents, getVehicleEvents,
   getSession, getCurrentUserProfile, getNotifications, signOut, updateRouteInfo,
-} from './db.js?v=295c2845';
-import * as municipalData from './db.js?v=295c2845';
-import { mountMunicipalCatalog } from './municipal-catalog.js?v=295c2845';
-import { createBusinessLayer } from './business-places.js?v=295c2845';
-import { icon } from './icons.js?v=295c2845';
-import { bridgeAuthHeaders } from './bridge-auth.js?v=295c2845';
-import { mapColorFor } from './vehicle-colors.js?v=295c2845';
+} from './db.js?v=6f5d4882';
+import * as municipalData from './db.js?v=6f5d4882';
+import { mapStyleFor, followTheme } from './v2-map-style.js?v=6f5d4882';
+import { icon } from './icons.js?v=6f5d4882';
+import { bridgeAuthHeaders } from './bridge-auth.js?v=6f5d4882';
+import { mapColorFor } from './vehicle-colors.js?v=6f5d4882';
 import {
   cleanTrail, segmentsToLines, createTrailSnapper, buildPlayback, positionAt,
   traveledLine, formatDuration, distanceMeters,
   getOsrmEndpoint, setOsrmEndpoint, DEFAULT_OSRM,
-} from './trail.js?v=295c2845';
-import { mountNewTruckModal, escapeHtml } from './fleet-ui.js?v=295c2845';
-import { eventMeta, derivePauseState, groupByVehicle, timeAgo, shortTime, EVENT_META } from './events.js?v=295c2845';
+} from './trail.js?v=6f5d4882';
+import { mountNewTruckModal, escapeHtml } from './fleet-ui.js?v=6f5d4882';
+import { eventMeta, derivePauseState, groupByVehicle, timeAgo, shortTime, EVENT_META } from './events.js?v=6f5d4882';
 import {
   pointInRing, ringAreaKm2, ringSelfIntersects, insideRatio, closeRing,
   fetchOSRMRoute, fetchOSRMRoutes, fetchRouteAiPlan, suggestRouteForZone, fetchRoutePlans, saveRoutePlan, evaluateProximity,
   applyRouteChange, logRouteEvent, setLearningEnabled,
-} from './route-planning.js?v=295c2845';
-import { fmtClock, fitRouteToPoints, clipRouteToRing, retimeTimeline } from './route-learning.js?v=295c2845';
-import { createRouteWatcher } from './route-watch.js?v=295c2845';
-import { learnFromGps, generateAiRoute } from './route-wizard.js?v=295c2845';
-import { mountDumpSites, mountSchedules } from './admin-tools.js?v=295c2845';
-import { openRoutePlayer, closeRoutePlayer, printRoutePlan } from './route-player.js?v=295c2845';
-import { normalizePlan, packAiPlan, unpackAiPlan } from './route-playback.js?v=295c2845';
+} from './route-planning.js?v=6f5d4882';
+import { fmtClock, fitRouteToPoints, clipRouteToRing, retimeTimeline } from './route-learning.js?v=6f5d4882';
+import { createRouteWatcher } from './route-watch.js?v=6f5d4882';
+import { learnFromGps, generateAiRoute } from './route-wizard.js?v=6f5d4882';
+import { mountDumpSites } from './admin-tools.js?v=6f5d4882';
+import { openRoutePlayer, closeRoutePlayer, printRoutePlan } from './route-player.js?v=6f5d4882';
+import { normalizePlan, packAiPlan, unpackAiPlan } from './route-playback.js?v=6f5d4882';
 
 /* ── SESIÓN / LOGOUT ── */
 window.doLogout = async function() {
@@ -1307,7 +514,7 @@ const colorForVehicle = mapColorFor;
 
 /* ── MAPA — centrado en Sahuayo de Morelos ──
    Mismo estilo MapTiler (MapLibre GL) que se usa en la página de Reportes. */
-const MAPTILER_STYLE = 'https://api.maptiler.com/maps/019ce0a5-32b2-7581-b623-7e96b2b2898e/style.json?key=Gunxj5fPn1CLzgDqQOZb';
+const MAPTILER_STYLE = mapStyleFor(document.documentElement.dataset.theme);
 
 const map = new maplibregl.Map({
   container: 'map',
@@ -1315,6 +522,7 @@ const map = new maplibregl.Map({
   center: [-102.7224, 20.0572], // MapLibre usa [lng, lat]
   zoom: 15,
 });
+followTheme(map);   // al cambiar de tema se cambia el estilo sin perder capas
 map.addControl(new maplibregl.NavigationControl(), 'top-right');
 
 let mapLoaded = false;
@@ -1452,14 +660,14 @@ window.toggleRoutes = async function(btn) {
   if (!trailsVisible) {
     map.getSource('trails').setData({ type: 'FeatureCollection', features: [] });
     map.getSource('trail-starts').setData({ type: 'FeatureCollection', features: [] });
-    showToast('Recorridos ocultados', 'info');;
+    showToast('Recorridos ocultados', 'info');
     return;
   }
 
   // Si hay un camión seleccionado se muestra solo el suyo; si no, todos.
   const targets = selectedId ? vehicles.filter(v => v.id === selectedId) : vehicles;
   btn.disabled = true;
-  showToast('Cargando recorridos…', 'info');;
+  showToast('Cargando recorridos…', 'info');
   try {
     const trails = await Promise.all(
       targets.map(async vehicle => ({ vehicle, points: await getGpsLogs(vehicle.id) }))
@@ -1475,10 +683,10 @@ window.toggleRoutes = async function(btn) {
     const allPoints = lines.flatMap(f => f.geometry.coordinates);
     const lngs = allPoints.map(c => c[0]), lats = allPoints.map(c => c[1]);
     map.fitBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]], { padding: 60 });
-    showToast(`${lines.length} recorrido${lines.length > 1 ? 's' : ''} en pantalla`, 'info');;
+    showToast(`${lines.length} recorrido${lines.length > 1 ? 's' : ''} en pantalla`, 'info');
   } catch (err) {
     console.error('[trails]', err);
-    showToast('No se pudo cargar el historial GPS', 'error');;
+    showToast('No se pudo cargar el historial GPS', 'error');
   } finally {
     btn.disabled = false;
   }
@@ -1555,6 +763,8 @@ function renderAlertStrip() {
      visible en la tarjeta y en el marcador, pero deja de ocupar la alerta. */
   const blocked = vehicles.filter(v => v._state?.blocked);
   const paused  = vehicles.filter(v => v._state?.pauseIsFresh && !v._state?.blocked);
+  const badge = document.getElementById('alerts-n');
+  if (badge) { badge.hidden = !(blocked.length + paused.length); badge.textContent = blocked.length + paused.length; }
 
   if (!blocked.length && !paused.length) { strip.hidden = true; strip.innerHTML = ''; return; }
 
@@ -1919,7 +1129,7 @@ function renderVehicleAlert(v) {
 async function renderVehicleEvents(vehicleId) {
   const el = document.getElementById('vp-events');
   if (!el) return;
-  el.innerHTML = '<div style="font-size:10px;color:rgba(255,255,255,.45);padding:6px 2px">Cargando…</div>';
+  el.innerHTML = '<div style="font-size:10px;color:color-mix(in srgb, var(--ink-1) 45%, transparent);padding:6px 2px">Cargando…</div>';
 
   let list = await getVehicleEvents(vehicleId, 40);
   if (selectedId !== vehicleId) return; // el usuario ya cambió de camión
@@ -1928,7 +1138,7 @@ async function renderVehicleEvents(vehicleId) {
   if (!list.length) list = (eventsByVehicle[vehicleId] || []);
 
   if (!list.length) {
-    el.innerHTML = '<div style="font-size:10px;color:rgba(255,255,255,.45);padding:6px 2px">Este camión no ha reportado eventos.</div>';
+    el.innerHTML = '<div style="font-size:10px;color:color-mix(in srgb, var(--ink-1) 45%, transparent);padding:6px 2px">Este camión no ha reportado eventos.</div>';
     return;
   }
   el.innerHTML = list.map(e => {
@@ -2143,8 +1353,8 @@ function renderTrailStats() {
     const err = trailState.loadError;
     const esTimeout = /tiempo de espera|timeout/i.test(err.message || '');
     el.innerHTML =
-      `<div class="vp-trail-empty" style="color:#fca5a5">No se pudo cargar el recorrido.<br/>` +
-      `<span style="color:rgba(255,255,255,.55)">${escapeHtml(err.message || 'error desconocido')}</span>` +
+      `<div class="vp-trail-empty" style="color:var(--crit-ink)">No se pudo cargar el recorrido.<br/>` +
+      `<span style="color:color-mix(in srgb, var(--ink-1) 55%, transparent)">${escapeHtml(err.message || 'error desconocido')}</span>` +
       (esTimeout ? '<br/>Prueba con un periodo más corto: la consulta tarda demasiado.' : '') +
       '</div>';
     return;
@@ -2646,7 +1856,7 @@ function tick(now) {
     pb.elapsed = pb.playback.duration;
     renderPlaybackFrame();
     pausePlay();
-    showToast('Fin del recorrido', 'info');;
+    showToast('Fin del recorrido', 'info');
     return;
   }
   renderPlaybackFrame();
@@ -2871,24 +2081,22 @@ function renderSignals(v) {
 
 /* ── SIDEBAR VEHÍCULOS ── */
 function renderVehicles(list) {
+  const n = document.getElementById('units-n'); if (n) n.textContent = list.length;
+  const on = document.getElementById('units-open-n'); if (on) on.textContent = list.length;
+  if (!document.getElementById('vehicles-list')) return;
   document.getElementById('vehicles-list').innerHTML = list.map(v => {
     const st = v._state || {};
-    const alert = st.blocked
-      ? `<div class="vcard-alert blocked">${icon('construction')} Bloqueo de ruta · ${timeAgo(st.blockedSince)}</div>`
-      : st.paused
-        ? `<div class="vcard-alert">${icon('pause')} Pausado · ${timeAgo(st.pausedSince)}</div>`
-        : '';
+    const chip = st.blocked ? `<span class="chip crit">${icon('construction')} Bloqueo</span>`
+      : st.paused ? `<span class="chip warn">${icon('pause')} Pausa</span>`
+      : v.status === 'maintenance' ? '<span class="chip serious">Taller</span>'
+      : v.status === 'active' ? '<span class="chip good">Activo</span>' : '<span class="chip muted">Baja</span>';
+    const since = st.blocked ? `Bloqueo de ruta · ${timeAgo(st.blockedSince)}` : st.paused ? `Pausado · ${timeAgo(st.pausedSince)}` : '';
     return `
-    <div class="vcard ${selectedId===v.id?'selected':''}" data-id="${v.id}" onclick="openVehicleById('${v.id}')">
-      <div class="vcard-head">
-        <div class="vavatar"><svg viewBox="0 0 24 24"><path d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4z"/></svg></div>
-        <div><div class="vid">${escapeHtml(v.economic_number)}</div><div class="vruta">${escapeHtml(v.plates||'—')}</div></div>
-        <div class="vdot dot-${v.status==='active'?'green':v.status==='maintenance'?'red':'gray'}"></div>
-      </div>
-      <div class="bar-row"><span class="bar-label">Batería</span><div class="bar-track"><div class="bar-fill" style="width:${v._bat}%;background:${fuelColor(v._bat)}"></div></div><span class="bar-pct">${v._bat}%</span></div>
-      ${alert}
+    <div class="vcard ucard ${selectedId===v.id?'selected sel':''}" data-id="${v.id}" role="button" tabindex="0" onclick="openVehicleById('${v.id}')" onkeydown="if(event.key==='Enter')openVehicleById('${v.id}')">
+      <div class="top"><span class="swatch" style="background:${escapeHtml(mapColorFor(v))}"></span><b>${escapeHtml(v.economic_number)}</b>${chip}</div>
+      <div class="meta"><span>${escapeHtml(v.plates||'Sin placas')}</span><span title="Batería del rastreador"><span class="bar-track"><span class="bar-fill" style="width:${v._bat}%;background:${fuelColor(v._bat)}"></span></span>${v._bat}%</span>${since ? `<span class="warn-ink">${escapeHtml(since)}</span>` : ''}</div>
     </div>`;
-  }).join('') || '<div style="padding:12px;font-size:11px;color:rgba(255,255,255,.5)">Ningún camión coincide con el filtro</div>';
+  }).join('') || '<div class="empty">Ningún camión coincide con el filtro</div>';
 }
 
 /* Los tres filtros (estado, incidencia y búsqueda) se combinan en lugar de
@@ -2917,7 +2125,7 @@ window.filterVehicles = function(type, btn) {
   refreshVehicleList();
 };
 
-document.getElementById('search-input').addEventListener('input', function() {
+document.getElementById('search-input')?.addEventListener('input', function() {
   searchQuery = this.value.trim().toLowerCase();
   refreshVehicleList();
 });
@@ -2980,7 +2188,7 @@ async function loadMapData({ initial = false } = {}) {
     checkProximity();
   } catch (err) {
     console.error('[map]', err);
-    showToast('No se pudieron cargar los vehículos', 'error');;
+    showToast('No se pudieron cargar los vehículos', 'error');
   } finally {
     /* El velo de carga se quita aquí, no al final: el resto llega después y no
        tiene por qué mantener la pantalla en blanco. */
@@ -3014,7 +2222,7 @@ async function loadMapData({ initial = false } = {}) {
   const failed = results.filter(r => r.status === 'rejected');
   if (failed.length && initial) {
     console.error('[map] datos secundarios', failed.map(f => f.reason));
-    showToast('Algunos datos no se pudieron actualizar', 'warn');;
+    showToast('Algunos datos no se pudieron actualizar', 'warn');
   }
 }
 
@@ -3969,9 +3177,9 @@ function initCollapsibles() {
   const sbBtn = $id('sb-toggle');
   const applySidebar = collapsed => {
     sidebar.classList.toggle('collapsed', collapsed);
-    sbBtn.textContent = collapsed ? '›' : '‹';
+    sidebar.closest('.mapview')?.classList.toggle('units-min', collapsed);
+    $id('units-open').hidden = !collapsed;
     sbBtn.setAttribute('aria-expanded', String(!collapsed));
-    sbBtn.title = collapsed ? 'Mostrar la lista de camiones' : 'Ocultar la lista de camiones';
     /* MapLibre solo escucha la ventana: al cambiar el contenedor hay que avisarle. */
     setTimeout(() => map.resize(), 260);
   };
@@ -3980,6 +3188,7 @@ function initCollapsibles() {
     saveFlag(LS_SIDEBAR_COLLAPSED, next);
     applySidebar(next);
   });
+  $id('units-open').addEventListener('click', () => { saveFlag(LS_SIDEBAR_COLLAPSED, false); applySidebar(false); });
   applySidebar(readFlag(LS_SIDEBAR_COLLAPSED));
 
   const wrap = $id('mf-wrap');
@@ -4007,34 +3216,13 @@ async function main() {
   initShared('Mapa en vivo');
   getCurrentUserProfile().then(p => {
     window.renderProfile?.(p);
-    const actions = document.querySelector('.map-actions');
-    /* Crear rutas y camiones, tiraderos y horarios: solo quien administra (con municipios, el
+    /* Crear rutas y camiones y dibujar tiraderos: solo quien administra (con municipios, el
        administrador municipal). La base de datos lo vuelve a comprobar al guardar. */
     const manage = !!p?.canManage;
     $id('btn-new-route').hidden = !manage;
     $id('btn-new-truck').hidden = !manage;
-    if (manage && actions) {
-      mountDumpSites({ map, stage: $id('map-stage'), actions });
-      mountSchedules({ actions });
-    }
-    /* Catálogo privado de administración municipal. */
-    if (p?.city && actions) {
-      const catalog = mountMunicipalCatalog({
-        actions, data: municipalData, profile: p, newRoute: openRouteModal, redesignRoute,
-        editZone: route => {
-          resetRouteModal();
-          editingFence = route;
-          window.viewSavedRoute?.(route.id);
-          beginPlanPick('zone');
-          $id('draw-hint-text').textContent = 'Dibuja la geocerca de ' + route.name;
-        },
-        vehicles: () => vehicles,
-        showRoute: id => window.viewSavedRoute?.(id),
-        reload: () => loadMapData(),
-        businessMap: manage ? createBusinessLayer(map, maplibregl) : null,
-      });
-      if (location.hash === '#rutas') catalog.open();
-    }
+    if (manage) mountDumpSites({ map, stage: $id('map-stage'), actions: $id('map-layers') });
+    actionFromUrl(manage);
   });
 
   /* El botón "+ Nuevo camión" de la barra lateral no hacía nada real. */
@@ -4054,6 +3242,32 @@ async function main() {
   setInterval(refreshNotifications, 30_000);
 }
 
+/* Rutas y horarios (page-10.html) manda aquí lo que necesita el mapa para dibujar:
+   #nueva-ruta abre el asistente; ?redisenar=ID y ?geocerca=ID abren esa ruta. */
+async function actionFromUrl(manage) {
+  if (location.hash === '#rutas') { location.replace('page-10.html'); return; }
+  const params = new URLSearchParams(location.search);
+  const redesignId = params.get('redisenar'), zoneId = params.get('geocerca');
+  if (!manage) return;
+  if (location.hash === '#nueva-ruta') { history.replaceState(null, '', location.pathname); openRouteModal(); return; }
+  if (!redesignId && !zoneId) return;
+  let route;
+  try { route = (await municipalData.getMunicipalRoutes()).find(r => r.id === (redesignId || zoneId)); }
+  catch (err) { showToast(err.message || 'No se pudo abrir la ruta', 'error'); return; }
+  if (!route) { showToast('No se encontró la ruta', 'error'); return; }
+  history.replaceState(null, '', location.pathname);
+  const go = () => {
+    if (!mapLoaded) { setTimeout(go, 250); return; }
+    if (redesignId) { redesignRoute(route); return; }
+    resetRouteModal();
+    editingFence = route;
+    window.viewSavedRoute?.(route.id);
+    beginPlanPick('zone');
+    $id('draw-hint-text').textContent = 'Dibuja la geocerca de ' + route.name;
+  };
+  go();
+}
+
 /* Al llegar desde Incidencias (?vehiculo=…&ruta=…) se abre ese camión
    y se dibuja su ruta automáticamente. */
 function focusFromUrl() {
@@ -4068,9 +3282,10 @@ function focusFromUrl() {
     if (vehicleId && vehicles.some(v => v.id === vehicleId)) {
       openVehicleById(vehicleId);
       if (_routesByVehicle[vehicleId]) window.toggleVehicleRoute();
-      showToast('Camión de la incidencia', 'info');;
+      showToast('Camión de la incidencia', 'info');
       return;
     }
+    if (routeId && !vehicleId && window.viewSavedRoute) { window.viewSavedRoute(routeId); return; }
     // Sin vehículo ubicable: al menos se resalta la ruta de la incidencia
     const route = Object.values(_routesByVehicle).find(r => r.id === routeId);
     if (route) {
