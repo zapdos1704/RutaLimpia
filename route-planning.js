@@ -8,17 +8,17 @@
    función save_route_plan, que exige una sesión Supabase autenticada).
 ══════════════════════════════════════════════════════ */
 
-import { sb } from './db.js?v=c3da7408';
-import { getOsrmEndpoint } from './trail.js?v=c3da7408';
-import { bridgeAuthHeaders } from './bridge-auth.js?v=c3da7408';
+import { sb } from './db.js?v=a627b92c';
+import { getOsrmEndpoint } from './trail.js?v=a627b92c';
+import { bridgeAuthHeaders } from './bridge-auth.js?v=a627b92c';
 
 const PUBLIC_OSRM = /router\.project-osrm\.org/i;
 const REQUEST_TIMEOUT_MS = 20_000;
 
 /* La geometría vive en geo.js (sin dependencias, probada en Node); se reexporta
    aquí para no cambiar los imports existentes. */
-import { haversineM, pointInRing, distanceToRingM, polylineLengthM, alongLine, closeRing, ringAreaKm2, ringCentroid, ringSelfIntersects, insideRatio } from './geo.js?v=c3da7408';
-export * from './geo.js?v=c3da7408';
+import { haversineM, pointInRing, distanceToRingM, polylineLengthM, alongLine, closeRing, ringAreaKm2, ringCentroid, ringSelfIntersects, insideRatio } from './geo.js?v=a627b92c';
+export * from './geo.js?v=a627b92c';
 
 /* ── OSRM ──────────────────────────────────────────── */
 

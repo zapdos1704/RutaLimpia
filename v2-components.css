@@ -300,6 +300,8 @@ td.nowrap, td:first-child { white-space: nowrap; }
   .header .search { display: none; }
 }
 @media (max-width: 760px) {
+  .header > div:first-child { min-width: 0; }
+  .header h1 { font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .app { grid-template-columns: 1fr; }
   .rail { display: none; }
   .main { height: calc(100vh - var(--bottom-nav-h)); }

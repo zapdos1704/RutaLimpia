@@ -1,6 +1,6 @@
 /* Textos y estados que comparten las páginas del diseño nuevo.
    Cada estado lleva ícono y texto: nunca se distingue solo por color. */
-import { escapeHtml } from './html-text.js?v=c3da7408';
+import { escapeHtml } from './html-text.js?v=a627b92c';
 
 /* Estado de un camión ahora mismo (ver fleetState). */
 export const FLEET_STATUS = {

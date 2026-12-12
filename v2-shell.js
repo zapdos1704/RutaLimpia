@@ -9,8 +9,8 @@
    Datos reales: notificaciones de getNotifications(), perfil de la sesión,
    cambio de contraseña y cierre de otras sesiones con Supabase Auth.
 ══════════════════════════════════════════════════════ */
-import { sb, getVehicles, getRoutes, getReports, getCampaigns } from './db.js?v=c3da7408';
-import { escapeHtml } from './html-text.js?v=c3da7408';
+import { sb, getVehicles, getRoutes, getReports, getCampaigns } from './db.js?v=a627b92c';
+import { escapeHtml } from './html-text.js?v=a627b92c';
 
 const esc = v => escapeHtml(String(v ?? ''));
 export const $ = (s, r = document) => r.querySelector(s);

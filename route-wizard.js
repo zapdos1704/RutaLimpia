@@ -10,11 +10,11 @@
    La interfaz (page-1.html) sólo pinta lo que estas funciones devuelven.
 ══════════════════════════════════════════════════════ */
 
-import { fetchTrail } from './db.js?v=c3da7408';
-import { requestZoneRoute } from './ai-routing.js?v=c3da7408';
-import { snapSegmentsToRoads } from './trail.js?v=c3da7408';
-import { pointInRing, insideRatio, polylineLengthM } from './geo.js?v=c3da7408';
-import { buildTrace, routeFromTrace, simplifyLine, zoneFromRoute, buildTimeline, fitRouteToPoints } from './route-learning.js?v=c3da7408';
+import { fetchTrail } from './db.js?v=a627b92c';
+import { requestZoneRoute } from './ai-routing.js?v=a627b92c';
+import { snapSegmentsToRoads } from './trail.js?v=a627b92c';
+import { pointInRing, insideRatio, polylineLengthM } from './geo.js?v=a627b92c';
+import { buildTrace, routeFromTrace, simplifyLine, zoneFromRoute, buildTimeline, fitRouteToPoints } from './route-learning.js?v=a627b92c';
 
 const MIN_DAY_POINTS = 20;
 const MIN_DAY_METERS = 300;

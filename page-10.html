@@ -10,36 +10,36 @@
 <title>Rutas y horarios · RutaLimpia</title>
 <link rel="icon" href="rutalimpia-logo.png"/>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"/>
-<link rel="stylesheet" href="v2-tokens.css?v=c3da7408"/>
-<link rel="stylesheet" href="v2-components.css?v=c3da7408"/>
-<link rel="stylesheet" href="v2-legacy.css?v=c3da7408"/>
+<link rel="stylesheet" href="v2-tokens.css?v=a627b92c"/>
+<link rel="stylesheet" href="v2-components.css?v=a627b92c"/>
+<link rel="stylesheet" href="v2-legacy.css?v=a627b92c"/>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css"/>
-<link rel="stylesheet" href="v2-rutas.css?v=c3da7408"/>
+<link rel="stylesheet" href="v2-rutas.css?v=a627b92c"/>
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
 <!-- rl-hints:start -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin/>
 <link rel="preconnect" href="https://psbxfrwcubgwmycztiqu.supabase.co" crossorigin/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link rel="modulepreload" href="icons.js?v=c3da7408"/>
-<link rel="modulepreload" href="v2-shell.js?v=c3da7408"/>
-<link rel="modulepreload" href="db.js?v=c3da7408"/>
-<link rel="modulepreload" href="panel-client.js?v=c3da7408"/>
-<link rel="modulepreload" href="events.js?v=c3da7408"/>
-<link rel="modulepreload" href="service-stats.js?v=c3da7408"/>
-<link rel="modulepreload" href="html-text.js?v=c3da7408"/>
-<link rel="modulepreload" href="municipal-catalog.js?v=c3da7408"/>
-<link rel="modulepreload" href="fleet-schedule.js?v=c3da7408"/>
-<link rel="modulepreload" href="business-places.js?v=c3da7408"/>
-<link rel="modulepreload" href="admin-tools.js?v=c3da7408"/>
-<link rel="modulepreload" href="fleet-ui.js?v=c3da7408"/>
-<link rel="modulepreload" href="db-errors.js?v=c3da7408"/>
-<link rel="modulepreload" href="dump-sites.js?v=c3da7408"/>
-<link rel="modulepreload" href="geo.js?v=c3da7408"/>
-<link rel="modulepreload" href="schedules.js?v=c3da7408"/>
-<link rel="modulepreload" href="blocked-streets.js?v=c3da7408"/>
-<link rel="modulepreload" href="blocked-streets-core.js?v=c3da7408"/>
-<link rel="modulepreload" href="v2-map-style.js?v=c3da7408"/>
+<link rel="modulepreload" href="icons.js?v=a627b92c"/>
+<link rel="modulepreload" href="v2-shell.js?v=a627b92c"/>
+<link rel="modulepreload" href="db.js?v=a627b92c"/>
+<link rel="modulepreload" href="panel-client.js?v=a627b92c"/>
+<link rel="modulepreload" href="events.js?v=a627b92c"/>
+<link rel="modulepreload" href="service-stats.js?v=a627b92c"/>
+<link rel="modulepreload" href="html-text.js?v=a627b92c"/>
+<link rel="modulepreload" href="municipal-catalog.js?v=a627b92c"/>
+<link rel="modulepreload" href="fleet-schedule.js?v=a627b92c"/>
+<link rel="modulepreload" href="business-places.js?v=a627b92c"/>
+<link rel="modulepreload" href="admin-tools.js?v=a627b92c"/>
+<link rel="modulepreload" href="fleet-ui.js?v=a627b92c"/>
+<link rel="modulepreload" href="db-errors.js?v=a627b92c"/>
+<link rel="modulepreload" href="dump-sites.js?v=a627b92c"/>
+<link rel="modulepreload" href="geo.js?v=a627b92c"/>
+<link rel="modulepreload" href="schedules.js?v=a627b92c"/>
+<link rel="modulepreload" href="blocked-streets.js?v=a627b92c"/>
+<link rel="modulepreload" href="blocked-streets-core.js?v=a627b92c"/>
+<link rel="modulepreload" href="v2-map-style.js?v=a627b92c"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/+esm"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/functions-js@2.116.0/+esm"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/realtime-js@2.116.0/+esm"/>
@@ -196,23 +196,23 @@
 
 <script type="module" id="rl-icons-bridge">
   /* Publica window.rlIcon antes de que shared.js pinte nada (íconos de los avisos). */
-  import './icons.js?v=c3da7408';
+  import './icons.js?v=a627b92c';
 </script>
-<script src="shared.js?v=c3da7408"></script>
+<script src="shared.js?v=a627b92c"></script>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script type="module">
-import './v2-shell.js?v=c3da7408';
-import { icons, open as openModal, closeAll } from './v2-shell.js?v=c3da7408';
-import * as db from './db.js?v=c3da7408';
-import { mountMunicipalCatalog } from './municipal-catalog.js?v=c3da7408';
-import { mountDumpSites } from './admin-tools.js?v=c3da7408';
-import { createBusinessLayer } from './business-places.js?v=c3da7408';
-import { loadBlockedStreets, addBlockedStreet, removeBlockedStreet } from './blocked-streets.js?v=c3da7408';
-import { DAY_LABEL, DAY_SHORT, WASTE_LABEL, GENERAL, buildSchedulePayload, sortSchedules } from './schedules.js?v=c3da7408';
-import { pointInRing, distanceToSegmentM } from './geo.js?v=c3da7408';
-import { mapStyleFor, followTheme } from './v2-map-style.js?v=c3da7408';
-import { escapeHtml } from './html-text.js?v=c3da7408';
-import { friendlyDbError } from './db-errors.js?v=c3da7408';
+import './v2-shell.js?v=a627b92c';
+import { icons, open as openModal, closeAll } from './v2-shell.js?v=a627b92c';
+import * as db from './db.js?v=a627b92c';
+import { mountMunicipalCatalog } from './municipal-catalog.js?v=a627b92c';
+import { mountDumpSites } from './admin-tools.js?v=a627b92c';
+import { createBusinessLayer } from './business-places.js?v=a627b92c';
+import { loadBlockedStreets, addBlockedStreet, removeBlockedStreet } from './blocked-streets.js?v=a627b92c';
+import { DAY_LABEL, DAY_SHORT, WASTE_LABEL, GENERAL, buildSchedulePayload, sortSchedules } from './schedules.js?v=a627b92c';
+import { pointInRing, distanceToSegmentM } from './geo.js?v=a627b92c';
+import { mapStyleFor, followTheme } from './v2-map-style.js?v=a627b92c';
+import { escapeHtml } from './html-text.js?v=a627b92c';
+import { friendlyDbError } from './db-errors.js?v=a627b92c';
 
 /* ══════════════════════════════════════════════════════
    Rutas y horarios: reúne lo que antes eran ventanas encima del mapa
