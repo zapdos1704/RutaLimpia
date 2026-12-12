@@ -160,6 +160,8 @@ kbd { font: 500 11px var(--font-ui); border: 1px solid var(--line-2); border-rad
 .feed li.clickable { cursor: pointer; }
 .feed li.clickable:hover { background: var(--hover); }
 .feed p { font-size: 13.5px; line-height: 1.35; }
+.more-link { display: flex; gap: 12px; align-items: center; padding: 12px; text-decoration: none; color: inherit; border-radius: 10px; font-weight: 500; }
+.more-link:hover { background: var(--hover); }
 .feed small { color: var(--ink-3); font-size: 12px; }
 .empty { padding: 32px 18px; text-align: center; color: var(--ink-3); display: grid; gap: 8px; justify-items: center; }
 .empty svg { width: 28px; height: 28px; color: var(--ink-3); }
