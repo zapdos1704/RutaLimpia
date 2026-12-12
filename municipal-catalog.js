@@ -1,4 +1,4 @@
-import { simulateFleet } from './fleet-schedule.js?v=6f5d4882';
+import { simulateFleet } from './fleet-schedule.js?v=7e17cafc';
 /* ══════════════════════════════════════════════════════
    municipal-catalog.js — «Rutas y dispositivos» del municipio
    (migración 20261122000000_municipios.sql).
@@ -11,11 +11,11 @@ import { simulateFleet } from './fleet-schedule.js?v=6f5d4882';
      esta pantalla solo oculta los botones que no se podrían usar.
    · Negocios (solo el administrador): los que la gente registra en la app, de su ciudad.
 ══════════════════════════════════════════════════════ */
-import { icon } from './icons.js?v=6f5d4882';
-import { escapeHtml } from './html-text.js?v=6f5d4882';
+import { icon } from './icons.js?v=7e17cafc';
+import { escapeHtml } from './html-text.js?v=7e17cafc';
 import {
   businessCsv, businessGroups, businessListHtml, downloadText, fileSlug, filterBusinesses, openPrintable, registeredOn,
-} from './business-places.js?v=6f5d4882';
+} from './business-places.js?v=7e17cafc';
 const SERVICE = { public: 'Público general', commercial: 'Comercial' };
 const AREA = { urban: 'Urbana', rural: 'Rural' };
 const SUITED = { urban: 'Urbana', rural: 'Rural', both: 'Urbana y rural' };
@@ -75,7 +75,10 @@ const CSS = `
   .mc-tab { min-height: 40px; font-size: 12px; flex: 1 1 30%; }
 }`;
 
-export function mountMunicipalCatalog({ actions, profile, vehicles, showRoute, editZone, newRoute, redesignRoute, reload, data, businessMap, preview = false }) {
+/* Con `container` el catálogo se dibuja dentro de la página (sin botón ni ventana) y solo con
+   las pestañas de `tabs`: así lo usan Rutas y horarios (Negocios, Plan de turnos, IA) y
+   Camiones (Rastreadores y modelos) en el diseño nuevo. */
+export function mountMunicipalCatalog({ actions, profile, vehicles, showRoute, editZone, newRoute, redesignRoute, reload, data, businessMap, preview = false, container = null, tabs = null }) {
   const {
     getMunicipalRoutes, getRouteDeviceChecks, updateRouteInfo, deleteMunicipalRoute, restoreRoute,
     getDeviceModels, saveDeviceModel, deleteDeviceModel, getDevices, saveDevice, deleteDevice,
@@ -90,17 +93,21 @@ export function mountMunicipalCatalog({ actions, profile, vehicles, showRoute, e
   const admin = !!profile.canManage;
   const seesBusinesses = admin && !preview && typeof getBusinesses === 'function';
 
-  const btn = document.createElement('button');
-  btn.className = 'btn-secondary';
-  btn.id = 'btn-catalog';
-  btn.type = 'button';
-  btn.innerHTML = `${icon('layers', { size: 13, color: 'currentColor' })} Rutas y dispositivos`;
-  actions.appendChild(btn);
+  const inline = !!container;
+  let btn = null;
+  if (!inline) {
+    btn = document.createElement('button');
+    btn.className = 'btn-secondary';
+    btn.id = 'btn-catalog';
+    btn.type = 'button';
+    btn.innerHTML = `${icon('layers', { size: 13, color: 'currentColor' })} Rutas y dispositivos`;
+    actions.appendChild(btn);
+  }
 
   const overlay = document.createElement('div');
-  overlay.className = 'modal-overlay';
-  overlay.id = 'mc-modal';
-  overlay.innerHTML = `
+  overlay.className = inline ? 'mc-inline' : 'modal-overlay';
+  if (!inline) overlay.id = 'mc-modal';
+  overlay.innerHTML = inline ? `<div class="mc-tabs" role="tablist"></div><div data-mc-body></div>` : `
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mc-title">
       <div class="modal-header">
         <span class="modal-title" id="mc-title">${icon('layers')} Rutas y dispositivos · ${esc(profile.cityName || '')}</span>
@@ -115,16 +122,25 @@ export function mountMunicipalCatalog({ actions, profile, vehicles, showRoute, e
           ${admin ? '<button class="mc-tab" data-tab="ai" role="tab">IA</button>' : ''}
           ${seesBusinesses ? '<button class="mc-tab" data-tab="businesses" role="tab">Negocios</button>' : ''}
         </div>
-        <div id="mc-body"></div>
+        <div data-mc-body></div>
       </div>
     </div>`;
   if (preview) {
     overlay.querySelectorAll('[data-tab="devices"],[data-tab="models"],[data-tab="ai"]').forEach(el => el.remove());
   }
-  document.body.appendChild(overlay);
-  const body = overlay.querySelector('#mc-body');
+  if (inline) {
+    const LABEL = { routes: 'Rutas', schedule: 'Plan de turnos', devices: 'Rastreadores', models: 'Modelos', ai: 'IA', businesses: 'Negocios' };
+    const allowed = (tabs || ['routes']).filter(t => (t !== 'ai' || admin) && (t !== 'businesses' || seesBusinesses));
+    const bar = overlay.querySelector('.mc-tabs');
+    bar.innerHTML = allowed.map((t, i) => `<button class="mc-tab${i ? '' : ' active'}" data-tab="${t}" role="tab">${LABEL[t]}</button>`).join('');
+    bar.hidden = allowed.length < 2;
+    container.appendChild(overlay);
+  } else {
+    document.body.appendChild(overlay);
+  }
+  const body = overlay.querySelector('[data-mc-body]');
 
-  let tab = 'routes';
+  let tab = inline ? ((tabs || ['routes']).find(t => overlay.querySelector(`.mc-tab[data-tab="${t}"]`)) || 'routes') : 'routes';
   let routes = [], checks = [], models = [], devices = [];
   let ai = null;          // { active, recent } o null si la base aún no tiene la migración de IA
   let businesses = null;  // negocios de la ciudad, o null si la base aún no tiene la migración de lugares
@@ -474,7 +490,7 @@ export function mountMunicipalCatalog({ actions, profile, vehicles, showRoute, e
   overlay.addEventListener('click', async e => {
     const tabBtn = e.target.closest('.mc-tab');
     if (tabBtn) { tab = tabBtn.dataset.tab; form = null; render(); return; }
-    if (e.target === overlay) { close(); return; }
+    if (!inline && e.target === overlay) { close(); return; }
     const b = e.target.closest('[data-act]');
     if (!b) return;
     const id = b.dataset.id;
@@ -556,8 +572,10 @@ export function mountMunicipalCatalog({ actions, profile, vehicles, showRoute, e
   });
 
   function open() { form = null; error = ''; body.innerHTML = '<div class="mc-empty">Cargando…</div>'; overlay.classList.add('open'); load(); }
-  function close() { overlay.classList.remove('open'); }
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && overlay.classList.contains('open')) close(); });
-  btn.addEventListener('click', open);
-  return { open };
+  function close() { if (!inline) overlay.classList.remove('open'); }
+  if (!inline) document.addEventListener('keydown', e => { if (e.key === 'Escape' && overlay.classList.contains('open')) close(); });
+  btn?.addEventListener('click', open);
+  /** Pestaña visible (modo en página). */
+  function setTab(next) { if (overlay.querySelector(`.mc-tab[data-tab="${next}"]`) || !inline) { tab = next; form = null; render(); } }
+  return { open, setTab, reload: load };
 }

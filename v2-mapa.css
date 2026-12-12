@@ -565,7 +565,7 @@
 .map-stage.drawing #map .maplibregl-canvas { cursor: crosshair !important; }
 
 /* ── Modal de nueva ruta ── */
-.tabs { display: flex; gap: 4px; background: var(--bg-raised); padding: 4px; border-radius: var(--radius-sm); }
+.tabs { display: flex; gap: 4px; background: var(--bg-raised); padding: 4px; border-radius: var(--radius-sm); box-shadow: none; }
 .tab-btn {
   flex: 1; padding: 8px 10px; border: none; border-radius: 6px; cursor: pointer;
   background: transparent; color: var(--text-2);
