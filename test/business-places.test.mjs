@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  businessBounds, businessFeatures, businessGroups, businessPopupHtml, createBusinessLayer, filterBusinesses,
+  businessBounds, businessCsv, businessFeatures, businessGroups, businessListHtml, businessPopupHtml, businessRows,
+  createBusinessLayer, csvCell, fileSlug, filterBusinesses,
 } from '../business-places.js';
 
 const TALLER = { id: 'a', name: 'Taller Ávila', business_type: 'Refacciones', legal_name: null,
@@ -124,4 +125,50 @@ test('la pestaña Negocios es solo para el administrador y no aparece en la demo
   const src = readFileSync(new URL('../municipal-catalog.js', import.meta.url), 'utf8');
   assert.match(src, /const seesBusinesses = admin && !preview/);
   assert.match(src, /\$\{seesBusinesses \? '<button class="mc-tab" data-tab="businesses"/);
+});
+
+test('businessRows: todos por nombre, numerados desde 1, con ruta o «Sin ruta»', () => {
+  const rows = businessRows([TALLER, ABARROTES]);
+  assert.deepEqual(rows.map(r => [r.n, r.name, r.route]), [[1, 'abarrotes Lupita', 'Sin ruta'], [2, 'Taller Ávila', 'Centro']]);
+  assert.equal(rows[1].lat, '20.060000');
+  assert.equal(businessRows([{ ...TALLER, route_name: '' }])[0].route, 'Asignada');
+  assert.deepEqual(businessRows(null), []);
+});
+
+test('csvCell: comillas escapadas y sin fórmulas de Excel en lo que escribe el ciudadano', () => {
+  assert.equal(csvCell('Taller "El Güero"'), '"Taller ""El Güero"""');
+  assert.equal(csvCell('=HYPERLINK("http://x")'), '"\'=HYPERLINK(""http://x"")"');
+  assert.equal(csvCell('+52 353'), '"\'+52 353"');
+  assert.equal(csvCell('-1+1'), '"\'-1+1"');
+  assert.equal(csvCell('-102.725000'), '"-102.725000"', 'una longitud negativa sigue siendo número');
+  assert.equal(csvCell('@SUM(A1)'), '"\'@SUM(A1)"');
+  assert.equal(csvCell(null), '""');
+  assert.equal(csvCell(7), '"7"');
+});
+
+test('businessCsv: BOM, encabezado y una fila numerada por negocio', () => {
+  const csv = businessCsv([TALLER, ABARROTES]);
+  assert.ok(csv.startsWith('\uFEFF"No.","Nombre","Giro","Razón social","Dirección","Ruta"'));
+  const lines = csv.trim().split('\r\n');
+  assert.equal(lines.length, 3);
+  assert.ok(lines[1].startsWith('"1","abarrotes Lupita","Abarrotes","Lupita SA de CV","Calle Hidalgo 4","Sin ruta"'));
+  assert.ok(lines[2].startsWith('"2","Taller Ávila","Refacciones","","Av. Juárez 10, Sahuayo","Centro"'));
+});
+
+test('fileSlug: nombre de archivo sin acentos ni espacios', () => {
+  assert.equal(fileSlug('San José de Gracia'), 'san-jose-de-gracia');
+  assert.equal(fileSlug(''), 'municipio');
+  assert.equal(fileSlug('***'), 'municipio');
+});
+
+test('businessListHtml: tabla numerada con el texto escapado', () => {
+  const html = businessListHtml([TALLER, { ...ABARROTES, name: '<script>alert(1)</script>' }], { city: 'Sahuayo', generatedAt: new Date('2026-12-11T20:00:00Z') });
+  assert.ok(html.startsWith('<!DOCTYPE html>'));
+  assert.ok(html.includes('Negocios registrados · Sahuayo'));
+  assert.ok(html.includes('2 negocios'));
+  assert.ok(!html.includes('<script>alert'));
+  assert.ok(html.includes('&lt;script&gt;'));
+  assert.match(html, /<td class="n">1<\/td><td><b>&lt;script&gt;/);
+  assert.match(html, /<td class="n">2<\/td><td><b>Taller Ávila/);
+  assert.ok(businessListHtml([], {}).includes('Sin negocios registrados'));
 });

@@ -7,7 +7,7 @@
    · Aquí van las funciones puras (grupos, GeoJSON, encuadre, ventana del mapa) y la
      capa del mapa. La pestaña «Negocios» vive en municipal-catalog.js.
 ══════════════════════════════════════════════════════ */
-import { escapeHtml } from './html-text.js?v=4ce1dc46';
+import { escapeHtml } from './html-text.js?v=b0a034c6';
 
 const esc = v => escapeHtml(String(v ?? ''));
 const byName = (a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'es', { sensitivity: 'base' });
@@ -53,6 +53,85 @@ export function businessPopupHtml(b) {
     <div style="font-size:12px;opacity:.85">${esc(b.business_type)}${b.legal_name ? ` · ${esc(b.legal_name)}` : ''}</div>
     ${b.business_address ? `<div style="font-size:12px;margin-top:6px">${esc(b.business_address)}</div>` : ''}
     <div style="font-size:11px;opacity:.75;margin-top:6px">${b.route_id ? `Ruta: ${esc(b.route_name || 'asignada')}` : 'Ninguna ruta lo atiende todavía'} · Registrado ${esc(registeredOn(b.created_at))}</div>`;
+}
+
+/* ── Lista numerada para descargar (Excel) o imprimir ── */
+const routeLabel = b => (b.route_id ? b.route_name || 'Asignada' : 'Sin ruta');
+const dateOnly = v => (v ? new Date(v).toLocaleDateString('es-MX', { year: 'numeric', month: '2-digit', day: '2-digit' }) : '');
+
+/** Todos los negocios por nombre, numerados desde 1. */
+export function businessRows(list) {
+  return [...(list || [])].sort(byName).map((b, i) => ({
+    n: i + 1, name: b.name || '', type: b.business_type || '', legal: b.legal_name || '', address: b.business_address || '',
+    route: routeLabel(b), lat: hasPoint(b) ? b.business_lat.toFixed(6) : '', lng: hasPoint(b) ? b.business_lng.toFixed(6) : '',
+    registered: dateOnly(b.created_at),
+  }));
+}
+
+/* Lo escriben los ciudadanos: si empieza con = + - @ (o tabulador/retorno) Excel lo tomaría como fórmula.
+   Un número simple (como la longitud -102.72) no es fórmula y se deja tal cual. */
+export function csvCell(v) {
+  let s = String(v ?? '');
+  if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = "'" + s;
+  return `"${s.replace(/"/g, '""')}"`;
+}
+const CSV_HEAD = ['No.', 'Nombre', 'Giro', 'Razón social', 'Dirección', 'Ruta', 'Latitud', 'Longitud', 'Fecha de registro'];
+/** CSV con BOM para que Excel respete los acentos. */
+export function businessCsv(list) {
+  const lines = [CSV_HEAD.map(csvCell).join(',')];
+  for (const r of businessRows(list)) {
+    lines.push([r.n, r.name, r.type, r.legal, r.address, r.route, r.lat, r.lng, r.registered].map(csvCell).join(','));
+  }
+  return '﻿' + lines.join('\r\n') + '\r\n';
+}
+
+export const fileSlug = v => String(v || 'municipio').normalize('NFD').replace(/[̀-ͯ]/g, '')
+  .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'municipio';
+
+/** Página completa (lista para imprimir o guardar como PDF) con la tabla numerada. */
+export function businessListHtml(list, { city = '', generatedAt = new Date() } = {}) {
+  const rows = businessRows(list);
+  const when = generatedAt.toLocaleString('es-MX', { dateStyle: 'long', timeStyle: 'short' });
+  const title = `Negocios registrados${city ? ' · ' + city : ''}`;
+  const body = rows.map(r => `<tr><td class="n">${r.n}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.type)}</td><td>${esc(r.legal)}</td>
+    <td>${esc(r.address)}</td><td>${esc(r.route)}</td><td class="nowrap">${esc(r.registered)}</td></tr>`).join('');
+  return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${esc(title)}</title>
+<style>
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #111827; margin: 28px; }
+  h1 { font-size: 20px; margin: 0 0 4px; } .meta { font-size: 12px; color: #4b5563; margin-bottom: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { border: 1px solid #d1d5db; padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: #f3f4f6; } tr:nth-child(even) td { background: #fafafa; }
+  .n { text-align: right; width: 32px; } .nowrap { white-space: nowrap; }
+  .bar { margin-bottom: 14px; } button { font: inherit; padding: 8px 14px; border-radius: 6px; border: 1px solid #9ca3af; background: #fff; cursor: pointer; }
+  @media print { .bar { display: none; } body { margin: 12mm; } }
+</style></head><body>
+<div class="bar"><button type="button" onclick="window.print()">Imprimir o guardar como PDF</button></div>
+<h1>${esc(title)}</h1>
+<div class="meta">${rows.length} negocio${rows.length === 1 ? '' : 's'} · generado el ${esc(when)} · RutaLimpia</div>
+<table><thead><tr><th class="n">No.</th><th>Nombre</th><th>Giro</th><th>Razón social</th><th>Dirección</th><th>Ruta</th><th>Registro</th></tr></thead>
+<tbody>${body || '<tr><td colspan="7">Sin negocios registrados.</td></tr>'}</tbody></table>
+</body></html>`;
+}
+
+/** Descarga un texto como archivo (sin servidor). */
+export function downloadText(filename, text, type = 'text/csv;charset=utf-8') {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: filename });
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Abre la lista en otra pestaña; false si el navegador bloqueó la ventana. */
+export function openPrintable(html) {
+  const w = window.open('', '_blank');
+  if (!w) return false;
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+  return true;
 }
 
 /* ── Capa del mapa (puntos ámbar; con borde gris los que ninguna ruta atiende) ── */

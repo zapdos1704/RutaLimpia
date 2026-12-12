@@ -36,7 +36,15 @@ export function examples() {
       lat:19.995,lng:-102.72,created_at:now}],
     municipal_device_models:[{id:'m1',name:'GPS de ejemplo',connectivity:'4g',suited_area:'both'}],
     municipal_devices:[{device_key:'GPS-DEMO',vehicle_id:'v1',model_id:'m1',active:true}],
-    ai_model_candidates:[], waste_stats:[], daily_service_stats:[], service_survey_live:[] };
+    ai_model_candidates:[], waste_stats:[], daily_service_stats:[], service_survey_live:[],
+    /* Negocios ficticios para la pestaña «Negocios». */
+    user_places:[
+      {id:'b1',kind:'negocio',name:'Papelería de ejemplo',legal_name:null,business_type:'Papelería',
+        business_address:'Calle de ejemplo 12, Centro',business_lat:19.9952,business_lng:-102.7172,route_id:'r0',created_at:now},
+      {id:'b2',kind:'negocio',name:'Taller de ejemplo',legal_name:'Ejemplo SA de CV',business_type:'Refacciones',
+        business_address:'Calle de ejemplo 40, Mercado',business_lat:19.9893,business_lng:-102.7105,route_id:'r1',created_at:now},
+      {id:'b3',kind:'negocio',name:'Fonda de ejemplo',legal_name:null,business_type:'Restaurante',
+        business_address:'Camino de ejemplo s/n',business_lat:20.004,business_lng:-102.705,route_id:null,created_at:now}] };
 }
 
 function rows(db, table) {

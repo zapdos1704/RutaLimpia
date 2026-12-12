@@ -1,4 +1,4 @@
-import { simulateFleet } from './fleet-schedule.js?v=4ce1dc46';
+import { simulateFleet } from './fleet-schedule.js?v=b0a034c6';
 /* ══════════════════════════════════════════════════════
    municipal-catalog.js — «Rutas y dispositivos» del municipio
    (migración 20261122000000_municipios.sql).
@@ -11,9 +11,11 @@ import { simulateFleet } from './fleet-schedule.js?v=4ce1dc46';
      esta pantalla solo oculta los botones que no se podrían usar.
    · Negocios (solo el administrador): los que la gente registra en la app, de su ciudad.
 ══════════════════════════════════════════════════════ */
-import { icon } from './icons.js?v=4ce1dc46';
-import { escapeHtml } from './html-text.js?v=4ce1dc46';
-import { businessGroups, filterBusinesses, registeredOn } from './business-places.js?v=4ce1dc46';
+import { icon } from './icons.js?v=b0a034c6';
+import { escapeHtml } from './html-text.js?v=b0a034c6';
+import {
+  businessCsv, businessGroups, businessListHtml, downloadText, fileSlug, filterBusinesses, openPrintable, registeredOn,
+} from './business-places.js?v=b0a034c6';
 const SERVICE = { public: 'Público general', commercial: 'Comercial' };
 const AREA = { urban: 'Urbana', rural: 'Rural' };
 const SUITED = { urban: 'Urbana', rural: 'Rural', both: 'Urbana y rural' };
@@ -399,8 +401,13 @@ export function mountMunicipalCatalog({ actions, profile, vehicles, showRoute, e
     const search = businesses.length > 5
       ? `<input class="form-input" type="search" data-biz-search maxlength="80" placeholder="Buscar por nombre, giro, dirección o ruta" aria-label="Buscar negocio" value="${esc(bizQuery)}"/>`
       : '';
+    const listBtns = businesses.length
+      ? `<div class="mc-btns" style="justify-content:flex-start">
+          <button class="mc-mini" data-act="biz-csv">${icon('assignment', { size: 12, color: 'currentColor' })} Descargar lista (Excel)</button>
+          <button class="mc-mini" data-act="biz-print">Ver lista numerada para imprimir</button></div>`
+      : '';
     return `<div class="mc-head"><p class="mc-note">Negocios que la gente registró en la app (${businesses.length}). Solo ves los de tu ciudad; los domicilios particulares nunca se muestran.</p>${mapBtn}</div>
-      ${search}<div id="mc-biz-list" style="display:flex;flex-direction:column;gap:14px">${businessList()}</div>`;
+      ${listBtns}${search}<div id="mc-biz-list" style="display:flex;flex-direction:column;gap:14px">${businessList()}</div>`;
   }
 
   const formButtons = (onlyBack = false) => `<div class="modal-footer" style="padding:0;border:0">
@@ -528,6 +535,18 @@ export function mountMunicipalCatalog({ actions, profile, vehicles, showRoute, e
         if (businessMap && businesses) { close(); businessMap.show(withRouteName(businesses), id); }
         break;
       case 'biz-hide': businessMap?.hide(); render(); break;
+      case 'biz-csv': {
+        if (!businesses?.length) break;
+        const day = new Date().toLocaleDateString('en-CA');   // AAAA-MM-DD
+        downloadText(`negocios-${fileSlug(profile.cityName)}-${day}.csv`, businessCsv(withRouteName(businesses)));
+        toast(`Lista descargada: ${businesses.length} negocio${businesses.length === 1 ? '' : 's'}`, 'success');
+        break;
+      }
+      case 'biz-print':
+        if (businesses?.length && !openPrintable(businessListHtml(withRouteName(businesses), { city: profile.cityName || '' }))) {
+          toast('El navegador bloqueó la ventana. Permite ventanas emergentes para este sitio e inténtalo de nuevo.', 'error');
+        }
+        break;
       case 'ai-reject': {
         const note = prompt('¿Por qué lo rechazas? (opcional)');
         if (note !== null) run(async () => { await reviewAiCandidate(id, false, note.trim().slice(0, 500)); }, 'Modelo rechazado');
