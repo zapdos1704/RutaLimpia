@@ -10,11 +10,11 @@
 <title>Quejas · RutaLimpia</title>
 <link rel="icon" href="rutalimpia-logo.png"/>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"/>
-<link rel="stylesheet" href="v2-tokens.css?v=7e17cafc"/>
-<link rel="stylesheet" href="v2-components.css?v=7e17cafc"/>
-<link rel="stylesheet" href="v2-legacy.css?v=7e17cafc"/>
-<link rel="stylesheet" href="v2-listas.css?v=7e17cafc"/>
-<link rel="stylesheet" href="v2-quejas.css?v=7e17cafc"/>
+<link rel="stylesheet" href="v2-tokens.css?v=2ab6b826"/>
+<link rel="stylesheet" href="v2-components.css?v=2ab6b826"/>
+<link rel="stylesheet" href="v2-legacy.css?v=2ab6b826"/>
+<link rel="stylesheet" href="v2-listas.css?v=2ab6b826"/>
+<link rel="stylesheet" href="v2-quejas.css?v=2ab6b826"/>
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css"/>
 <!-- rl-hints:start -->
@@ -22,14 +22,14 @@
 <link rel="preconnect" href="https://psbxfrwcubgwmycztiqu.supabase.co" crossorigin/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link rel="modulepreload" href="icons.js?v=7e17cafc"/>
-<link rel="modulepreload" href="v2-shell.js?v=7e17cafc"/>
-<link rel="modulepreload" href="db.js?v=7e17cafc"/>
-<link rel="modulepreload" href="panel-client.js?v=7e17cafc"/>
-<link rel="modulepreload" href="events.js?v=7e17cafc"/>
-<link rel="modulepreload" href="service-stats.js?v=7e17cafc"/>
-<link rel="modulepreload" href="html-text.js?v=7e17cafc"/>
-<link rel="modulepreload" href="v2-map-style.js?v=7e17cafc"/>
+<link rel="modulepreload" href="icons.js?v=2ab6b826"/>
+<link rel="modulepreload" href="v2-shell.js?v=2ab6b826"/>
+<link rel="modulepreload" href="db.js?v=2ab6b826"/>
+<link rel="modulepreload" href="panel-client.js?v=2ab6b826"/>
+<link rel="modulepreload" href="events.js?v=2ab6b826"/>
+<link rel="modulepreload" href="service-stats.js?v=2ab6b826"/>
+<link rel="modulepreload" href="html-text.js?v=2ab6b826"/>
+<link rel="modulepreload" href="v2-map-style.js?v=2ab6b826"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/+esm"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/functions-js@2.116.0/+esm"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/realtime-js@2.116.0/+esm"/>
@@ -142,19 +142,19 @@
 
 <script type="module" id="rl-icons-bridge">
   /* Publica window.rlIcon antes de que shared.js pinte nada. */
-  import './icons.js?v=7e17cafc';
+  import './icons.js?v=2ab6b826';
 </script>
-<script src="shared.js?v=7e17cafc"></script>
+<script src="shared.js?v=2ab6b826"></script>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script type="module">
-import './v2-shell.js?v=7e17cafc';
-import { mapStyleFor, followTheme } from './v2-map-style.js?v=7e17cafc';
+import './v2-shell.js?v=2ab6b826';
+import { mapStyleFor, followTheme } from './v2-map-style.js?v=2ab6b826';
 import {
   getReports, resolveReport, getRoutes, getCollections,
   getSession, getCurrentUserProfile, getNotifications, signOut,
-} from './db.js?v=7e17cafc';
-import { icon } from './icons.js?v=7e17cafc';
-import { escapeHtml } from './html-text.js?v=7e17cafc';
+} from './db.js?v=2ab6b826';
+import { icon } from './icons.js?v=2ab6b826';
+import { escapeHtml } from './html-text.js?v=2ab6b826';
 
 /* Lo que escriben los ciudadanos (descripción) y el personal (rutas, motivos)
    se escapa SIEMPRE antes de meterlo en HTML: una queja con <img onerror=…>
@@ -614,7 +614,7 @@ function quejaCard(report) {
   const distance = Number.isFinite(report._distance)
     ? `<span class="queja-dist">a ${Math.round(report._distance)} m de la ruta</span>` : '';
   return `
-    <div class="queja-card ${isResolved ? 'resolved' : 'pending'}">
+    <div class="queja-card ${isResolved ? 'resolved' : 'pending'}" data-id="${esc(report.id)}">
       <div class="queja-photo">${photo}</div>
       <div class="queja-body">
         <div class="queja-top">
@@ -717,6 +717,26 @@ async function loadData() {
   }
 }
 
+/* ?queja=ID (lo usa el buscador general): muestra esa queja en la lista y la resalta. */
+function focusFromUrl() {
+  const id = new URLSearchParams(location.search).get('queja');
+  if (!id) return;
+  const report = _reports.find(r => String(r.id) === id);
+  if (!report) { showToast('Esa queja ya no está en la lista', 'warn'); return; }
+  const want = report.status === 'resolved' ? 'resolved' : 'pending';
+  if (_statusFilter !== 'all' && _statusFilter !== want) {
+    window.setStatusFilter(want, document.querySelector(`#status-filters .fbar-btn[onclick*="'${want}'"]`));
+  }
+  if (_categoryFilter !== 'all') window.setCategoryFilter('all');
+  window.setView('list');
+  const card = [...document.querySelectorAll('.queja-card')].find(el => el.dataset.id === id);
+  if (!card) return;
+  card.closest('.route-group')?.classList.add('open');
+  card.classList.add('focus');
+  setTimeout(() => card.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+  setTimeout(() => card.classList.remove('focus'), 4000);
+}
+
 async function refreshNotifications() {
   try { window.renderNotifications?.(await getNotifications()); }
   catch (err) { console.error('[notifications]', err); }
@@ -731,6 +751,7 @@ async function main() {
   initMap();
 
   await loadData();
+  focusFromUrl();
   refreshNotifications();
 
   setInterval(loadData, 30_000);

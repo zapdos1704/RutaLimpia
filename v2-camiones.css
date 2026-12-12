@@ -51,3 +51,7 @@ body.rl-readonly .tc-swatch { pointer-events: none; }
 .de-raw code { display: block; margin-top: 6px; padding: 8px; border-radius: 8px; background: var(--surface-2); font-size: 12px; white-space: pre-wrap; word-break: break-word; }
 .de-fix { font-size: 12.5px; color: var(--ink-3); line-height: 1.6; margin-top: 8px; }
 .de-fix code { background: var(--surface-2); padding: 1px 5px; border-radius: 5px; }
+
+/* Rastreadores y modelos (municipal-catalog.js dentro de la tarjeta) */
+#equipo-host { padding: 0 18px 18px; }
+@media (max-width: 760px) { #equipo-host { padding: 0 12px 14px; } }

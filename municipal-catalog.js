@@ -1,4 +1,4 @@
-import { simulateFleet } from './fleet-schedule.js?v=7e17cafc';
+import { simulateFleet } from './fleet-schedule.js?v=2ab6b826';
 /* ══════════════════════════════════════════════════════
    municipal-catalog.js — «Rutas y dispositivos» del municipio
    (migración 20261122000000_municipios.sql).
@@ -11,11 +11,11 @@ import { simulateFleet } from './fleet-schedule.js?v=7e17cafc';
      esta pantalla solo oculta los botones que no se podrían usar.
    · Negocios (solo el administrador): los que la gente registra en la app, de su ciudad.
 ══════════════════════════════════════════════════════ */
-import { icon } from './icons.js?v=7e17cafc';
-import { escapeHtml } from './html-text.js?v=7e17cafc';
+import { icon } from './icons.js?v=2ab6b826';
+import { escapeHtml } from './html-text.js?v=2ab6b826';
 import {
   businessCsv, businessGroups, businessListHtml, downloadText, fileSlug, filterBusinesses, openPrintable, registeredOn,
-} from './business-places.js?v=7e17cafc';
+} from './business-places.js?v=2ab6b826';
 const SERVICE = { public: 'Público general', commercial: 'Comercial' };
 const AREA = { urban: 'Urbana', rural: 'Rural' };
 const SUITED = { urban: 'Urbana', rural: 'Rural', both: 'Urbana y rural' };
@@ -122,7 +122,7 @@ export function mountMunicipalCatalog({ actions, profile, vehicles, showRoute, e
           ${admin ? '<button class="mc-tab" data-tab="ai" role="tab">IA</button>' : ''}
           ${seesBusinesses ? '<button class="mc-tab" data-tab="businesses" role="tab">Negocios</button>' : ''}
         </div>
-        <div data-mc-body></div>
+        <div id="mc-body" data-mc-body></div>
       </div>
     </div>`;
   if (preview) {

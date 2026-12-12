@@ -172,6 +172,7 @@
 }
 .queja-card:hover { border-color: var(--border-md); }
 .queja-card.pending  { border-left-color: var(--yellow); }
+.queja-card.focus { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); transition: box-shadow .3s, border-color .3s; } /* llegada desde el buscador */
 .queja-card.resolved { border-left-color: var(--green); }
 
 .queja-photo {
