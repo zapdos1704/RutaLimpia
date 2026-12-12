@@ -8,3 +8,21 @@ export const MAP_STYLE = {
   light: `https://api.maptiler.com/maps/dataviz-light/style.json?key=${KEY}`,
 };
 export const mapStyleFor = theme => MAP_STYLE[theme === 'dark' ? 'dark' : 'light'];
+
+/** Cambia el estilo del mapa cuando cambia el tema, sin perder lo que la página
+    dibujó encima: las fuentes GeoJSON (rutas, quejas, camiones…) y sus capas se
+    copian al estilo nuevo. Los marcadores HTML no dependen del estilo. */
+export function followTheme(map) {
+  document.addEventListener('rl-theme', e => {
+    if (!map?.getStyle) return;
+    map.setStyle(mapStyleFor(e.detail), {
+      transformStyle: (prev, next) => {
+        if (!prev) return next;
+        const own = Object.fromEntries(Object.entries(prev.sources || {}).filter(([, src]) => src.type === 'geojson'));
+        const layers = (prev.layers || []).filter(l => l.source && own[l.source]);
+        return { ...next, sources: { ...next.sources, ...own }, layers: [...next.layers, ...layers] };
+      },
+    });
+  });
+  return map;
+}

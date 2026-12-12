@@ -33,6 +33,8 @@ export async function buildDemo(site=root) {
   files.set('catalogo.js',await read('tools/demo.js'));
   files.set('index.html','<!doctype html><html lang="es"><head><meta http-equiv="refresh" content="0;url=page-4.html"><title>Demo municipal</title></head><body><a href="page-4.html">Abrir panel</a></body></html>');
   const version=createHash('sha256').update([...files.values()].join('\n')).digest('hex').slice(0,12);
+  /* El armazón nuevo muestra el logo; sin copiarlo la demo enseñaba una imagen rota. */
+  await writeFile(new URL('rutalimpia-logo.png',dest),await readFile(new URL('rutalimpia-logo.png',root)));
   for (let [name,source] of files) {
     if (name.endsWith('.html')) source=source.replace(/<head[^>]*>/i,tag=>tag+head);
     source=source.replace(/(["'](?:\.\/)?[\w-]+\.(?:js|css))(?:\?v=[a-f0-9]+)?(["'])/g,'$1?v='+version+'$2');

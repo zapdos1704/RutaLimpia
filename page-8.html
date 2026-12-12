@@ -1,262 +1,35 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es-MX">
 <head>
   <script>
     if (location.protocol === 'file:') location.replace('http://127.0.0.1:3000/page-8.html');
+    try { document.documentElement.dataset.theme = localStorage.getItem('rl_theme') === 'dark' ? 'dark' : 'light'; } catch (e) { document.documentElement.dataset.theme = 'light'; }
   </script>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>RutaLimpia — Quejas</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap"/>
-<link rel="stylesheet" href="shared.css?v=69894023"/>
+<title>Quejas · RutaLimpia</title>
+<link rel="icon" href="rutalimpia-logo.png"/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"/>
+<link rel="stylesheet" href="v2-tokens.css?v=295c2845"/>
+<link rel="stylesheet" href="v2-components.css?v=295c2845"/>
+<link rel="stylesheet" href="v2-legacy.css?v=295c2845"/>
+<link rel="stylesheet" href="v2-listas.css?v=295c2845"/>
+<link rel="stylesheet" href="v2-quejas.css?v=295c2845"/>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css"/>
-<style>
-.main { flex: 1; overflow-y: auto; overflow-x: hidden; min-width: 0; }
-
-.page-inner { padding: 24px; display: flex; flex-direction: column; gap: 18px; }
-
-.page-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.page-title { font-size: 22px; font-weight: 800; }
-.page-sub   { font-size: 11px; color: var(--text-2); margin-top: 3px; }
-
-/* ── Segmented control: Mapa de calor / Lista por ruta ── */
-.view-tabs {
-  display: flex; gap: 2px;
-  background: var(--bg-surface); border: 1px solid var(--border);
-  padding: 3px; border-radius: var(--radius-sm);
-}
-.vtab {
-  display: flex; align-items: center; gap: 6px;
-  font-size: 11px; font-weight: 600; padding: 7px 16px;
-  border-radius: 6px; border: none; background: transparent;
-  color: var(--text-2); cursor: pointer; font-family: inherit;
-  transition: all var(--transition);
-}
-.vtab svg { width: 13px; height: 13px; fill: currentColor; }
-.vtab:hover  { color: var(--text-1); }
-.vtab.active { background: var(--bg-raised); color: var(--text-1); }
-
-/* ── Stats ── */
-.stats-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-.stat-card {
-  background: var(--bg-surface); border: 1px solid var(--border);
-  border-radius: var(--radius); padding: 14px 16px;
-  position: relative; overflow: hidden;
-}
-.stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; }
-.stat-card.red::before    { background: var(--red); }
-.stat-card.yellow::before { background: var(--yellow); }
-.stat-card.green::before  { background: var(--green); }
-.stat-card.blue::before   { background: var(--blue); }
-.stat-label { font-size: 10px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .4px; margin-bottom: 6px; }
-.stat-value { font-size: 24px; font-weight: 800; }
-.stat-value.sm { font-size: 14px; line-height: 1.35; padding-top: 4px; }
-
-/* ── Filtros ── */
-.filter-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
-.filter-group { display: flex; gap: 6px; flex-wrap: wrap; }
-.fbar-btn {
-  font-size: 11px; font-weight: 600; padding: 6px 14px; border-radius: 20px;
-  border: 1px solid var(--border-md); background: transparent; color: var(--text-2);
-  cursor: pointer; font-family: inherit; transition: all var(--transition);
-}
-.fbar-btn:hover  { background: var(--bg-raised); color: var(--text-1); }
-.fbar-btn.active { border-color: var(--green); color: var(--green-light); background: var(--green-dim); }
-
-.search-input {
-  padding: 7px 14px; background: var(--bg-surface); border: 1px solid var(--border-md);
-  border-radius: 20px; color: var(--text-1); font-family: inherit; font-size: 11px;
-  outline: none; width: 220px; transition: border-color var(--transition);
-}
-.search-input::placeholder { color: var(--text-2); }
-.search-input:focus { border-color: var(--green); }
-
-/* ── Vistas ── */
-.view { display: none; flex-direction: column; gap: 14px; }
-.view.active { display: flex; animation: fadeUp .25s ease; }
-@keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-
-/* ── Vista mapa ── */
-.map-grid { display: grid; grid-template-columns: 1.7fr 1fr; gap: 14px; align-items: start; }
-.card {
-  background: var(--bg-surface); border: 1px solid var(--border);
-  border-radius: var(--radius); padding: 16px;
-  display: flex; flex-direction: column; gap: 12px;
-}
-.card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-.card-title { font-size: 13px; font-weight: 700; }
-.card-sub   { font-size: 10px; color: var(--text-2); margin-top: 2px; }
-.card-badge { font-size: 9px; font-weight: 600; padding: 2px 8px; border-radius: 4px; background: var(--bg-raised); color: var(--text-2); white-space: nowrap; flex-shrink: 0; }
-
-.map-shell { position: relative; }
-#heat-map { height: 460px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: #05070d; }
-.maplibregl-ctrl-attrib { font-size: 9px !important; }
-.maplibregl-popup.rl-popup .maplibregl-popup-content {
-  background: rgba(8,15,30,.94); color: var(--text-1);
-  border: 1px solid rgba(255,255,255,.15); border-radius: 10px;
-  padding: 10px 12px; font-family: 'Montserrat', sans-serif; font-size: 11px;
-  box-shadow: 0 8px 24px rgba(0,0,0,.5); max-width: 220px;
-}
-.maplibregl-popup.rl-popup .maplibregl-popup-tip { border-top-color: rgba(8,15,30,.94); }
-.pop-title { font-weight: 700; margin-bottom: 3px; }
-.pop-meta  { color: var(--text-2); line-height: 1.45; }
-
-/* Filtros por categoría (con color) */
-.cat-filters { display: flex; gap: 7px; flex-wrap: wrap; }
-.cat-chip {
-  display: inline-flex; align-items: center; gap: 7px;
-  font-size: 11px; font-weight: 600; font-family: inherit;
-  padding: 6px 13px; border-radius: 20px; cursor: pointer;
-  background: var(--bg-surface); color: var(--text-2);
-  border: 1px solid var(--border-md);
-  transition: all var(--transition);
-}
-.cat-chip:hover { color: var(--text-1); transform: translateY(-1px); }
-.cat-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; transition: box-shadow var(--transition); }
-.cat-chip.active { color: var(--text-1); border-color: currentColor; }
-.cat-chip.active .cat-dot { box-shadow: 0 0 0 3px rgba(255,255,255,.14); }
-.cat-count { font-size: 10px; opacity: .7; }
-
-/* Tooltip de zona */
-.maplibregl-popup.zone-hover .maplibregl-popup-content { animation: popIn .18s ease-out; }
-@keyframes popIn { from { opacity: 0; transform: translateY(5px) scale(.97); } to { opacity: 1; transform: none; } }
-
-.zone-figures { display: flex; gap: 14px; margin: 7px 0 4px; }
-.zone-figure  { display: flex; flex-direction: column; }
-.zf-num { font-size: 17px; font-weight: 800; line-height: 1; }
-.zf-lbl { font-size: 9px; color: var(--text-2); text-transform: uppercase; letter-spacing: .4px; margin-top: 2px; }
-.zone-sec {
-  font-size: 8px; font-weight: 700; color: var(--text-2);
-  text-transform: uppercase; letter-spacing: .5px;
-  margin: 8px 0 4px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,.1);
-}
-.zone-line { display: flex; justify-content: space-between; gap: 10px; font-size: 10px; line-height: 1.6; color: #cbd5e1; }
-.zone-line b { color: #fff; }
-
-.map-legend {
-  position: absolute; bottom: 12px; right: 12px; z-index: 5;
-  display: flex; align-items: center; gap: 8px;
-  background: rgba(8,15,30,.85); border: 1px solid var(--border-md);
-  border-radius: 20px; padding: 6px 12px; backdrop-filter: blur(4px);
-}
-.map-legend-lbl { font-size: 9px; color: var(--text-2); font-weight: 600; }
-.map-legend-bar { width: 90px; height: 7px; border-radius: 4px; background: linear-gradient(to right, #1e3a8a, #1d4ed8, #3b82f6, #60a5fa, #dbeafe); }
-
-/* Ranking de categorías */
-.rank-list { display: flex; flex-direction: column; gap: 12px; }
-.rank-item { display: flex; flex-direction: column; gap: 5px; }
-.rank-row  { display: flex; justify-content: space-between; align-items: baseline; font-size: 11px; }
-.rank-name { color: var(--text-1); font-weight: 600; }
-.rank-count{ color: var(--text-2); font-size: 10px; }
-.rank-track{ height: 6px; background: var(--bg-raised); border-radius: 3px; overflow: hidden; }
-.rank-fill { height: 100%; border-radius: 3px; transition: width .4s; }
-
-/* ── Vista lista por ruta ── */
-.route-group {
-  background: var(--bg-surface); border: 1px solid var(--border);
-  border-left: 3px solid var(--blue);
-  border-radius: var(--radius); overflow: hidden;
-}
-.rg-header {
-  display: flex; align-items: center; gap: 12px;
-  padding: 14px 18px; cursor: pointer;
-  transition: background var(--transition);
-}
-.rg-header:hover { background: rgba(255,255,255,.03); }
-.rg-name  { font-size: 14px; font-weight: 700; }
-.rg-type  { font-size: 10px; color: var(--text-2); margin-top: 2px; }
-.rg-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
-.rg-count {
-  font-size: 10px; font-weight: 700; padding: 4px 10px; border-radius: 20px;
-  background: var(--bg-raised); color: #93c5fd; white-space: nowrap;
-}
-.rg-chevron { color: var(--text-2); font-size: 13px; transition: transform var(--transition); }
-.route-group.open .rg-chevron { transform: rotate(90deg); }
-.rg-body { display: none; flex-direction: column; gap: 10px; padding: 0 18px 16px; }
-.route-group.open .rg-body { display: flex; }
-
-.queja-card {
-  background: var(--bg-base); border: 1px solid var(--border);
-  border-left: 3px solid var(--border-md);
-  border-radius: var(--radius-sm); padding: 14px 16px;
-  display: flex; gap: 14px; align-items: flex-start;
-  transition: border-color var(--transition);
-}
-.queja-card:hover { border-color: var(--border-md); }
-.queja-card.pending  { border-left-color: var(--yellow); }
-.queja-card.resolved { border-left-color: var(--green); }
-
-.queja-photo {
-  width: 68px; height: 68px; border-radius: var(--radius-sm);
-  background: var(--bg-raised); border: 1px solid var(--border-md);
-  display: flex; align-items: center; justify-content: center;
-  font-size: 24px; flex-shrink: 0; overflow: hidden;
-}
-.queja-photo img { width: 100%; height: 100%; object-fit: cover; cursor: pointer; }
-
-.queja-body { flex: 1; min-width: 0; }
-.queja-top  { display: flex; align-items: center; gap: 10px; margin-bottom: 3px; flex-wrap: wrap; }
-.queja-cat  { font-size: 13px; font-weight: 700; }
-.queja-dist { font-size: 10px; color: #93c5fd; font-weight: 600; }
-.queja-desc { font-size: 12px; color: var(--text-2); line-height: 1.5; margin: 5px 0 7px; }
-.queja-meta { font-size: 10px; color: var(--text-2); }
-
-.queja-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex-shrink: 0; }
-
-.badge { font-size: 10px; font-weight: 700; padding: 4px 10px; border-radius: 20px; white-space: nowrap; }
-.badge-yellow { background: rgba(245,158,11,.15); color: var(--yellow); }
-.badge-green  { background: var(--green-dim);     color: var(--green-light); }
-.badge-blue   { background: rgba(59,130,246,.15); color: #93c5fd; }
-
-.btn-resolve {
-  padding: 6px 12px; border-radius: var(--radius-sm); font-family: inherit;
-  font-size: 11px; font-weight: 600; cursor: pointer; transition: all var(--transition);
-  white-space: nowrap; background: var(--blue); border: none; color: #fff;
-}
-.btn-resolve:hover { background: #2563eb; }
-.btn-resolve:disabled { opacity: .5; cursor: not-allowed; }
-
-.empty-state { text-align: center; padding: 48px 20px; color: var(--text-2); font-size: 13px; }
-.empty-state .empty-icon { font-size: 36px; margin-bottom: 12px; }
-
-/* Lightbox */
-.lightbox {
-  position: fixed; inset: 0; background: rgba(0,0,0,.85); z-index: 600;
-  display: flex; align-items: center; justify-content: center;
-  opacity: 0; pointer-events: none; transition: opacity .2s; padding: 24px;
-}
-.lightbox.open { opacity: 1; pointer-events: all; }
-.lightbox img { max-width: 90vw; max-height: 90vh; border-radius: var(--radius); }
-
-@media (max-width: 1024px) {
-  .map-grid { grid-template-columns: 1fr; }
-  #heat-map { height: 340px; }
-}
-@media (max-width: 768px) {
-  .page-inner  { padding: 16px; gap: 14px; }
-  .page-title  { font-size: 18px; }
-  .stats-strip { grid-template-columns: repeat(2, 1fr); }
-  .search-input{ width: 100%; }
-  .filter-bar  { flex-direction: column; align-items: stretch; }
-  .queja-card  { flex-direction: column; }
-  .queja-right { flex-direction: row; align-items: center; width: 100%; justify-content: space-between; }
-  .view-tabs   { width: 100%; }
-  .vtab        { flex: 1; justify-content: center; }
-}
-</style>
-<link rel="stylesheet" href="mobile.css?v=69894023"/>
 <!-- rl-hints:start -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin/>
 <link rel="preconnect" href="https://psbxfrwcubgwmycztiqu.supabase.co" crossorigin/>
-<link rel="preconnect" href="https://api.maptiler.com" crossorigin/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link rel="modulepreload" href="icons.js?v=69894023"/>
-<link rel="modulepreload" href="db.js?v=69894023"/>
-<link rel="modulepreload" href="panel-client.js?v=69894023"/>
-<link rel="modulepreload" href="events.js?v=69894023"/>
-<link rel="modulepreload" href="service-stats.js?v=69894023"/>
-<link rel="modulepreload" href="html-text.js?v=69894023"/>
+<link rel="modulepreload" href="icons.js?v=295c2845"/>
+<link rel="modulepreload" href="v2-shell.js?v=295c2845"/>
+<link rel="modulepreload" href="db.js?v=295c2845"/>
+<link rel="modulepreload" href="panel-client.js?v=295c2845"/>
+<link rel="modulepreload" href="events.js?v=295c2845"/>
+<link rel="modulepreload" href="service-stats.js?v=295c2845"/>
+<link rel="modulepreload" href="html-text.js?v=295c2845"/>
+<link rel="modulepreload" href="v2-map-style.js?v=295c2845"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/+esm"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/functions-js@2.116.0/+esm"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/realtime-js@2.116.0/+esm"/>
@@ -266,17 +39,12 @@
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/tslib@2.8.1/+esm"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/phoenix@0.4.5/+esm"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/iceberg-js@0.8.1/+esm"/>
-<link rel="preload" as="fetch" href="https://api.maptiler.com/maps/019ce0a5-32b2-7581-b623-7e96b2b2898e/style.json?key=Gunxj5fPn1CLzgDqQOZb" crossorigin/>
 <!-- rl-hints:end -->
 </head>
-<body>
-<div class="shell">
-
-  <div class="topbar"></div>
-
-  <div class="body-layout">
-    <div class="main">
-      <div class="page-inner">
+<body data-shell="v2">
+<div class="app">
+  <div class="main" data-title="Quejas" data-sub="Reportes de vecinos desde la app">
+    <section class="view"><div class="page">
 
         <div class="page-header">
           <div>
@@ -298,7 +66,7 @@
         <div class="stats-strip">
           <div class="stat-card blue">
             <div class="stat-label">Total quejas</div>
-            <div class="stat-value" id="stat-total" style="color:#93c5fd">—</div>
+            <div class="stat-value" id="stat-total" style="color:var(--brand-ink)">—</div>
           </div>
           <div class="stat-card yellow">
             <div class="stat-label">Pendientes</div>
@@ -326,7 +94,7 @@
         <div class="cat-filters" id="cat-filters"></div>
 
         <!-- ══ VISTA MAPA DE CALOR ══ -->
-        <div class="view active" id="view-map">
+        <div class="qview active" id="view-map">
           <div class="map-grid">
             <div class="card">
               <div class="card-head">
@@ -360,15 +128,12 @@
         </div>
 
         <!-- ══ VISTA LISTA POR RUTA ══ -->
-        <div class="view" id="view-list">
+        <div class="qview" id="view-list">
           <div id="route-groups"></div>
         </div>
 
-      </div>
-    </div>
+    </div></section>
   </div>
-
-  <nav class="bottom-nav"></nav>
 </div>
 
 <div class="lightbox" id="lightbox" onclick="closeLightbox()">
@@ -377,17 +142,19 @@
 
 <script type="module" id="rl-icons-bridge">
   /* Publica window.rlIcon antes de que shared.js pinte nada. */
-  import './icons.js?v=69894023';
+  import './icons.js?v=295c2845';
 </script>
-<script src="shared.js?v=69894023"></script>
+<script src="shared.js?v=295c2845"></script>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script type="module">
+import './v2-shell.js?v=295c2845';
+import { mapStyleFor, followTheme } from './v2-map-style.js?v=295c2845';
 import {
   getReports, resolveReport, getRoutes, getCollections,
   getSession, getCurrentUserProfile, getNotifications, signOut,
-} from './db.js?v=69894023';
-import { icon } from './icons.js?v=69894023';
-import { escapeHtml } from './html-text.js?v=69894023';
+} from './db.js?v=295c2845';
+import { icon } from './icons.js?v=295c2845';
+import { escapeHtml } from './html-text.js?v=295c2845';
 
 /* Lo que escriben los ciudadanos (descripción) y el personal (rutas, motivos)
    se escapa SIEMPRE antes de meterlo en HTML: una queja con <img onerror=…>
@@ -410,7 +177,7 @@ window.doLogout = async function() {
 };
 
 const $ = id => document.getElementById(id);
-const MAPTILER_STYLE = 'https://api.maptiler.com/maps/019ce0a5-32b2-7581-b623-7e96b2b2898e/style.json?key=Gunxj5fPn1CLzgDqQOZb';
+const MAPTILER_STYLE = () => mapStyleFor(document.documentElement.dataset.theme);
 const TOWN_BBOX = { west: -102.7624, south: 20.0171, east: -102.6824, north: 20.0971 };
 const RANK_COLORS = ['#3b82f6','#22c55e','#f59e0b','#8b5cf6','#ef4444','#06b6d4','#ec4899','#84cc16'];
 
@@ -536,7 +303,7 @@ function renderCategoryFilters() {
   const cats = Object.keys(CATEGORY_META).filter(k => counts[k]);
 
   $('cat-filters').innerHTML =
-    `<button class="cat-chip ${_categoryFilter === 'all' ? 'active' : ''}" style="color:${_categoryFilter === 'all' ? '#f1f5f9' : ''}" onclick="setCategoryFilter('all', this)">
+    `<button class="cat-chip ${_categoryFilter === 'all' ? 'active' : ''}" style="color:${_categoryFilter === 'all' ? 'var(--ink-1)' : ''}" onclick="setCategoryFilter('all', this)">
        <span class="cat-dot" style="background:linear-gradient(135deg,#f59e0b,#ef4444,#3b82f6,#a855f7)"></span>
        Todas <span class="cat-count">${_reports.length}</span>
      </button>` +
@@ -594,11 +361,12 @@ function frameReports() {
 function initMap() {
   map = new maplibregl.Map({
     container: 'heat-map',
-    style: MAPTILER_STYLE,
+    style: MAPTILER_STYLE(),
     center: [(TOWN_BBOX.west + TOWN_BBOX.east) / 2, (TOWN_BBOX.south + TOWN_BBOX.north) / 2],
     zoom: 12.5,
   });
   map.addControl(new maplibregl.NavigationControl(), 'top-right');
+  followTheme(map);
   hoverPopup = new maplibregl.Popup({
     closeButton: false, closeOnClick: false, className: 'rl-popup zone-hover', offset: 14,
   });
@@ -701,8 +469,8 @@ function zoneTooltip(p) {
   return `
     <div class="pop-title">${esc(p.name)}</div>
     <div class="zone-figures">
-      <div class="zone-figure"><span class="zf-num" style="color:#facc15">${esc(p.quejas)}</span><span class="zf-lbl">quejas</span></div>
-      <div class="zone-figure"><span class="zf-num" style="color:#f87171">${esc(p.incidencias)}</span><span class="zf-lbl">incidencias</span></div>
+      <div class="zone-figure"><span class="zf-num" style="color:var(--warn-ink)">${esc(p.quejas)}</span><span class="zf-lbl">quejas</span></div>
+      <div class="zone-figure"><span class="zf-num" style="color:var(--crit-ink)">${esc(p.incidencias)}</span><span class="zf-lbl">incidencias</span></div>
     </div>
     ${categorias.length ? `<div class="zone-sec">Motivos</div>${categorias.map(c =>
       `<div class="zone-line"><span>${esc(c[0])}</span><b>${esc(c[1])}</b></div>`).join('')}` : ''}
@@ -920,7 +688,7 @@ window.markResolved = async function(id, btn) {
   btn.textContent = 'Guardando…';
   try {
     await resolveReport(id);
-    showToast('Queja marcada como resuelta', 'success');;
+    showToast('Queja marcada como resuelta', 'success');
     await loadData();
   } catch (err) {
     console.error('[resolveReport]', err);
@@ -943,7 +711,7 @@ async function loadData() {
     render();
   } catch (err) {
     console.error('[quejas]', err);
-    showToast('No se pudieron cargar las quejas', 'error');;
+    showToast('No se pudieron cargar las quejas', 'error');
   } finally {
     window.hidePageLoader?.();
   }

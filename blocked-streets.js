@@ -9,8 +9,8 @@
    y la interfaz lo avisa. La IA recibe cada calle como un punto sobre ella (lng, lat).
 ══════════════════════════════════════════════════════ */
 
-import { sb } from './db.js?v=69894023';
-import { clean, findNear, toRequest } from './blocked-streets-core.js?v=69894023';
+import { sb } from './db.js?v=295c2845';
+import { clean, findNear, toRequest } from './blocked-streets-core.js?v=295c2845';
 
 export { findNear, toRequest };
 

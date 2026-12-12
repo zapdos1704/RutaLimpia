@@ -41,3 +41,36 @@
 
 /* Solo lectura: quien no administra no ve los botones de cambiar. */
 body.rl-readonly [data-manage] { display: none !important; }
+
+/* ── Variables de antes apuntando a los colores nuevos ──
+   Las páginas conservan sus estilos propios; con esto cambian solas entre
+   claro y oscuro. */
+:root {
+  --bg-base: var(--bg); --bg-surface: var(--surface); --bg-raised: var(--surface-2);
+  --bg-topbar: var(--surface); --bg-sidebar: var(--surface);
+  --border: var(--line); --border-md: var(--line-2);
+  --green: var(--good); --green-light: var(--good-ink); --green-dim: var(--good-soft);
+  --red: var(--crit); --yellow: var(--warn-ink); --blue: var(--brand); --purple: #8b5cf6;
+  --text-1: var(--ink-1); --text-2: var(--ink-3); --text-on-blue: rgba(255,255,255,.78);
+  --radius: 12px; --radius-sm: 8px; --topbar-h: 0px; --transition: .2s cubic-bezier(.4,0,.2,1);
+}
+
+/* Encabezado propio de cada página: el título ya está arriba; quedan sus botones. */
+.page-header { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.page-header .page-title, .page-header .page-sub { display: none; }
+.page-header > div:empty { display: none; }
+
+/* Indicadores de antes con el aspecto de los nuevos */
+.stats-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; }
+.stat-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg, 16px); box-shadow: var(--shadow); padding: 16px 18px; display: grid; gap: 6px; position: relative; overflow: hidden; }
+.stat-card::before { display: none !important; }
+.stat-label { font-size: 13px; font-weight: 500; color: var(--ink-2); }
+.stat-value { font: 600 28px/1.1 var(--font-display); letter-spacing: -.02em; color: var(--ink-1); }
+.stat-sub { font-size: 12.5px; color: var(--ink-3); }
+
+/* Botones y filtros de antes con el aspecto nuevo (ganan a los estilos propios) */
+html .btn-new { height: 38px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--brand); background: var(--brand); color: #fff; font: 600 13px var(--font-ui); display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+html .btn-new:hover { background: var(--brand-hover); }
+html .fbar-btn, html .cat-chip, html .ftab, html .vtab { height: 32px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); font: 500 13px var(--font-ui); color: var(--ink-2); display: inline-flex; gap: 6px; align-items: center; cursor: pointer; white-space: nowrap; }
+html .fbar-btn:hover, html .cat-chip:hover, html .ftab:hover, html .vtab:hover { background: var(--hover); }
+html .fbar-btn.active, html .cat-chip.active, html .ftab.active, html .vtab.active { background: var(--brand-soft); border-color: transparent; color: var(--brand-ink); font-weight: 600; }

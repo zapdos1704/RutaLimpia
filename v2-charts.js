@@ -3,7 +3,7 @@
    SVG a escala 1:1 (se redibuja al cambiar el ancho), con lectura al pasar el
    mouse y sin librerías. Todo texto que viene de la base se escapa.
 ══════════════════════════════════════════════════════ */
-import { escapeHtml } from './html-text.js?v=69894023';
+import { escapeHtml } from './html-text.js?v=295c2845';
 
 const esc = v => escapeHtml(String(v ?? ''));
 const observed = new WeakMap();
