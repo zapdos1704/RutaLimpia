@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>RutaLimpia — Camiones</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap"/>
-<link rel="stylesheet" href="shared.css?v=ecb31168"/>
+<link rel="stylesheet" href="shared.css?v=d8e44de2"/>
 <style>
 .main { flex: 1; overflow-y: auto; overflow-x: hidden; min-width: 0; }
 
@@ -339,19 +339,19 @@ body.rl-readonly .tc-swatch { pointer-events: none; }
   border: 1px solid var(--border-md); color: var(--text-1); font-family: inherit; font-size: 13px; cursor: pointer; transition: all var(--transition); }
 .tc-edit:hover { background: rgba(255,255,255,.08); }
 </style>
-<link rel="stylesheet" href="mobile.css?v=ecb31168"/>
+<link rel="stylesheet" href="mobile.css?v=d8e44de2"/>
 <!-- rl-hints:start -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin/>
 <link rel="preconnect" href="https://psbxfrwcubgwmycztiqu.supabase.co" crossorigin/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link rel="modulepreload" href="icons.js?v=ecb31168"/>
-<link rel="modulepreload" href="db.js?v=ecb31168"/>
-<link rel="modulepreload" href="panel-client.js?v=ecb31168"/>
-<link rel="modulepreload" href="events.js?v=ecb31168"/>
-<link rel="modulepreload" href="service-stats.js?v=ecb31168"/>
-<link rel="modulepreload" href="vehicle-load.js?v=ecb31168"/>
-<link rel="modulepreload" href="vehicle-colors.js?v=ecb31168"/>
+<link rel="modulepreload" href="icons.js?v=d8e44de2"/>
+<link rel="modulepreload" href="db.js?v=d8e44de2"/>
+<link rel="modulepreload" href="panel-client.js?v=d8e44de2"/>
+<link rel="modulepreload" href="events.js?v=d8e44de2"/>
+<link rel="modulepreload" href="service-stats.js?v=d8e44de2"/>
+<link rel="modulepreload" href="vehicle-load.js?v=d8e44de2"/>
+<link rel="modulepreload" href="vehicle-colors.js?v=d8e44de2"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/+esm"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/functions-js@2.116.0/+esm"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/realtime-js@2.116.0/+esm"/>
@@ -617,19 +617,19 @@ body.rl-readonly .tc-swatch { pointer-events: none; }
 
 <script type="module" id="rl-icons-bridge">
   /* Publica window.rlIcon antes de que shared.js pinte nada. */
-  import './icons.js?v=ecb31168';
+  import './icons.js?v=d8e44de2';
 </script>
-<script src="shared.js?v=ecb31168"></script>
+<script src="shared.js?v=d8e44de2"></script>
 <script type="module">
 import {
   getVehicles, getVehicleCrew, getAllUsers, getRoutesByVehicle, getRoutes,
   insertVehicle, updateVehicle, assignCrewMember, removeCrewMember, assignRouteToVehicle, updateVehicleStatus,
   getVehicleUsage, deleteVehicle, updateVehicleColor, updateVehicleStopsPerLoad, MissingColumnError,
   getSession, getCurrentUserProfile, getNotifications, signOut,
-} from './db.js?v=ecb31168';
-import { icon } from './icons.js?v=ecb31168';
-import { describeStopsPerLoad, parseStopsPerLoad } from './vehicle-load.js?v=ecb31168';
-import { COLOR_PALETTE, chosenColorFor, mapColorFor, setLocalColor, isValidHex } from './vehicle-colors.js?v=ecb31168';
+} from './db.js?v=d8e44de2';
+import { icon } from './icons.js?v=d8e44de2';
+import { describeStopsPerLoad, parseStopsPerLoad } from './vehicle-load.js?v=d8e44de2';
+import { COLOR_PALETTE, chosenColorFor, mapColorFor, setLocalColor, isValidHex } from './vehicle-colors.js?v=d8e44de2';
 
 window.doLogout = async function() { await signOut(); window.location.href = 'acceso.html'; };
 

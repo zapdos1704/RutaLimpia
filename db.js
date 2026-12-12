@@ -1,7 +1,7 @@
-import { sb } from './panel-client.js?v=ecb31168';
+import { sb } from './panel-client.js?v=d8e44de2';
 export { sb };
-import { deriveDeviceIncidents, timeAgo } from './events.js?v=ecb31168';
-import { localDate, mergeRows, periodRange } from './service-stats.js?v=ecb31168';
+import { deriveDeviceIncidents, timeAgo } from './events.js?v=d8e44de2';
+import { localDate, mergeRows, periodRange } from './service-stats.js?v=d8e44de2';
 
 
 /* Si dos partes de la página piden lo mismo a la vez (p. ej. la carga inicial y el

@@ -19,7 +19,7 @@
 import {
   haversineM, polylineLengthM, pointInRing, ringSelfIntersects, ringAreaKm2,
   closeRing, distanceToSegmentM, rad, toXY, insideRatio,
-} from './geo.js?v=ecb31168';
+} from './geo.js?v=d8e44de2';
 
 const R = 6371000;
 const isFiniteNum = Number.isFinite;

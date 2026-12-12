@@ -356,3 +356,6 @@ td.nowrap, td:first-child { white-space: nowrap; }
 .search-results small { color: var(--ink-3); display: block; font-size: 12px; }
 .search-results .grp { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); padding: 8px 10px 4px; }
 .search-results .none { padding: 12px; color: var(--ink-3); }
+.camp-row:hover { background: var(--hover); }
+a.card.kpi:hover { border-color: var(--line-2); }
+@media (max-width: 760px) { .svc-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }

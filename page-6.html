@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>RutaLimpia — Incidencias</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap"/>
-<link rel="stylesheet" href="shared.css?v=ecb31168"/>
+<link rel="stylesheet" href="shared.css?v=d8e44de2"/>
 <style>
 /* ── Específico de Incidencias ── */
 .main {
@@ -298,17 +298,17 @@
   .form-row    { grid-template-columns: 1fr; }
 }
 </style>
-<link rel="stylesheet" href="mobile.css?v=ecb31168"/>
+<link rel="stylesheet" href="mobile.css?v=d8e44de2"/>
 <!-- rl-hints:start -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin/>
 <link rel="preconnect" href="https://psbxfrwcubgwmycztiqu.supabase.co" crossorigin/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link rel="modulepreload" href="icons.js?v=ecb31168"/>
-<link rel="modulepreload" href="db.js?v=ecb31168"/>
-<link rel="modulepreload" href="panel-client.js?v=ecb31168"/>
-<link rel="modulepreload" href="events.js?v=ecb31168"/>
-<link rel="modulepreload" href="service-stats.js?v=ecb31168"/>
+<link rel="modulepreload" href="icons.js?v=d8e44de2"/>
+<link rel="modulepreload" href="db.js?v=d8e44de2"/>
+<link rel="modulepreload" href="panel-client.js?v=d8e44de2"/>
+<link rel="modulepreload" href="events.js?v=d8e44de2"/>
+<link rel="modulepreload" href="service-stats.js?v=d8e44de2"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/+esm"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/functions-js@2.116.0/+esm"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/realtime-js@2.116.0/+esm"/>
@@ -476,17 +476,17 @@
 
 <script type="module" id="rl-icons-bridge">
   /* Publica window.rlIcon antes de que shared.js pinte nada. */
-  import './icons.js?v=ecb31168';
+  import './icons.js?v=d8e44de2';
 </script>
-<script src="shared.js?v=ecb31168"></script>
+<script src="shared.js?v=d8e44de2"></script>
 <script type="module">
 import {
   getCollections, getVehicles, getTelemetry, resolveCollection, insertIncident, updateIncident, cancelIncident,
   getRoutes, getDrivers, getAllUsers, getShifts, getFleetEvents,
   getSession, getCurrentUserProfile, getNotifications, signOut,
-} from './db.js?v=ecb31168';
-import { icon } from './icons.js?v=ecb31168';
-import { deriveDeviceIncidents, timeAgo, shortTime } from './events.js?v=ecb31168';
+} from './db.js?v=d8e44de2';
+import { icon } from './icons.js?v=d8e44de2';
+import { deriveDeviceIncidents, timeAgo, shortTime } from './events.js?v=d8e44de2';
 
 /* ── SESIÓN / LOGOUT ── */
 window.doLogout = async function() {

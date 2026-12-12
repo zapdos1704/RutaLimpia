@@ -7,7 +7,7 @@
    · Aquí van las funciones puras (grupos, GeoJSON, encuadre, ventana del mapa) y la
      capa del mapa. La pestaña «Negocios» vive en municipal-catalog.js.
 ══════════════════════════════════════════════════════ */
-import { escapeHtml } from './html-text.js?v=ecb31168';
+import { escapeHtml } from './html-text.js?v=d8e44de2';
 
 const esc = v => escapeHtml(String(v ?? ''));
 const byName = (a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'es', { sensitivity: 'base' });
