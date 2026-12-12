@@ -10,23 +10,23 @@
 <title>Resumen · RutaLimpia</title>
 <link rel="icon" href="rutalimpia-logo.png"/>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"/>
-<link rel="stylesheet" href="v2-tokens.css?v=2ab6b826"/>
-<link rel="stylesheet" href="v2-components.css?v=2ab6b826"/>
+<link rel="stylesheet" href="v2-tokens.css?v=cfd3d4d9"/>
+<link rel="stylesheet" href="v2-components.css?v=cfd3d4d9"/>
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
 <!-- rl-hints:start -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin/>
 <link rel="preconnect" href="https://psbxfrwcubgwmycztiqu.supabase.co" crossorigin/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link rel="modulepreload" href="icons.js?v=2ab6b826"/>
-<link rel="modulepreload" href="db.js?v=2ab6b826"/>
-<link rel="modulepreload" href="panel-client.js?v=2ab6b826"/>
-<link rel="modulepreload" href="events.js?v=2ab6b826"/>
-<link rel="modulepreload" href="service-stats.js?v=2ab6b826"/>
-<link rel="modulepreload" href="html-text.js?v=2ab6b826"/>
-<link rel="modulepreload" href="v2-shell.js?v=2ab6b826"/>
-<link rel="modulepreload" href="v2-charts.js?v=2ab6b826"/>
-<link rel="modulepreload" href="v2-labels.js?v=2ab6b826"/>
+<link rel="modulepreload" href="icons.js?v=cfd3d4d9"/>
+<link rel="modulepreload" href="db.js?v=cfd3d4d9"/>
+<link rel="modulepreload" href="panel-client.js?v=cfd3d4d9"/>
+<link rel="modulepreload" href="events.js?v=cfd3d4d9"/>
+<link rel="modulepreload" href="service-stats.js?v=cfd3d4d9"/>
+<link rel="modulepreload" href="html-text.js?v=cfd3d4d9"/>
+<link rel="modulepreload" href="v2-shell.js?v=cfd3d4d9"/>
+<link rel="modulepreload" href="v2-charts.js?v=cfd3d4d9"/>
+<link rel="modulepreload" href="v2-labels.js?v=cfd3d4d9"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/+esm"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/functions-js@2.116.0/+esm"/>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/realtime-js@2.116.0/+esm"/>
@@ -117,23 +117,23 @@
 
 <script type="module" id="rl-icons-bridge">
   /* Publica window.rlIcon antes de que shared.js pinte nada (íconos de los avisos). */
-  import './icons.js?v=2ab6b826';
+  import './icons.js?v=cfd3d4d9';
 </script>
-<script src="shared.js?v=2ab6b826"></script>
+<script src="shared.js?v=cfd3d4d9"></script>
 <script type="module">
 import {
   getVehicles, getTelemetry, getCollections, getCampaigns, getWasteStats, capacityPct, getServiceSurvey,
   getReports, getSession, getCurrentUserProfile, getNotifications, signOut,
-} from './db.js?v=2ab6b826';
-import { summarize } from './service-stats.js?v=2ab6b826';
-import { escapeHtml } from './html-text.js?v=2ab6b826';
-import { timeAgo } from './events.js?v=2ab6b826';
-import { icons, setNavCount } from './v2-shell.js?v=2ab6b826';
-import { lineChart, stackedRows, legend, heat } from './v2-charts.js?v=2ab6b826';
+} from './db.js?v=cfd3d4d9';
+import { summarize } from './service-stats.js?v=cfd3d4d9';
+import { escapeHtml } from './html-text.js?v=cfd3d4d9';
+import { timeAgo } from './events.js?v=cfd3d4d9';
+import { icons, setNavCount } from './v2-shell.js?v=cfd3d4d9';
+import { lineChart, stackedRows, legend, heat } from './v2-charts.js?v=cfd3d4d9';
 import {
   FLEET_STATUS, FLEET_ORDER, fleetState, todaysCollection, COLLECTION_STATUS, REPORT_STATUS,
   reportCategory, folio, ROUTE_TYPE, chip,
-} from './v2-labels.js?v=2ab6b826';
+} from './v2-labels.js?v=cfd3d4d9';
 
 const esc = v => escapeHtml(String(v ?? ''));
 const $ = id => document.getElementById(id);

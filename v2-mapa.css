@@ -900,3 +900,10 @@ html .layers > button.active { background: var(--brand-soft); color: var(--brand
   .mapview .alert-strip, .mapview.units-min .alert-strip { left: 8px; right: 8px; top: 64px; bottom: auto; }
 }
 .inc-chip svg, .inc-chip .ic { width: 14px; height: 14px; }
+
+/* El aviso de dibujo («Dibuja la geocerca…», Deshacer, Terminar) queda encima de la tarjeta del
+   recorrido (.rp-card, fija con z-index 60), que en pantallas medianas lo tapaba. */
+.draw-hint { z-index: 65; }
+/* La tarjeta del recorrido empezaba a 12 px del borde (en el diseño nuevo --topbar-h vale 0) y tapaba
+   las notificaciones y la cuenta del encabezado. */
+@media (min-width: 769px) { html .rp-card { top: calc(var(--header-h) + 12px); } }

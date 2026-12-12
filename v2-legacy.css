@@ -6,6 +6,9 @@
 ══════════════════════════════════════════════════════ */
 .modal-overlay { position: fixed; inset: 0; background: var(--scrim); z-index: 85; display: none; align-items: center; justify-content: center; padding: 16px; }
 .modal-overlay.open { display: flex; }
+/* Ventanas viejas que se crean desde JS con .modal (catálogo en modo ventana, horarios): la clase .modal
+   del diseño nuevo las dejaba invisibles (opacity 0 hasta .on). Dentro de .modal-overlay se ven como .dialog. */
+.modal-overlay > .modal { position: relative; left: auto; top: auto; transform: none; opacity: 1; visibility: visible; pointer-events: auto; z-index: auto; transition: none; width: min(var(--w, 560px), 100%); max-height: calc(100vh - 32px); color: var(--ink-1); animation: rl-pop .18s var(--ease, ease); }
 .modal-overlay > .dialog { width: min(var(--w, 560px), 100%); max-height: calc(100vh - 32px); background: var(--surface); color: var(--ink-1); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow-float); display: flex; flex-direction: column; animation: rl-pop .18s var(--ease, ease); }
 @keyframes rl-pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .modal-header { display: flex; align-items: center; gap: 12px; padding: 18px 20px 14px; border-bottom: 1px solid var(--line); }

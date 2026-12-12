@@ -8,8 +8,8 @@
    módulo reutilizable para que funcione desde cualquier página.
 ══════════════════════════════════════════════════════ */
 
-import { insertVehicle } from './db.js?v=2ab6b826';
-import { icon } from './icons.js?v=2ab6b826';
+import { insertVehicle } from './db.js?v=cfd3d4d9';
+import { icon } from './icons.js?v=cfd3d4d9';
 
 const MODAL_ID = 'shared-truck-modal';
 
@@ -158,4 +158,4 @@ export function mountNewTruckModal(options = {}) {
   return open;
 }
 
-export { escapeHtml } from './html-text.js?v=2ab6b826';
+export { escapeHtml } from './html-text.js?v=cfd3d4d9';
