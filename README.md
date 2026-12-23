@@ -58,7 +58,7 @@ Para trabajar con recarga automática:
 npm test
 ```
 
-Son 128 pruebas. Cubren, entre otras cosas, las rutas, los horarios, la carga de los camiones y la privacidad de las fotos de los reportes.
+Son 129 pruebas. Cubren, entre otras cosas, las rutas, los horarios, la carga de los camiones y la privacidad de las fotos de los reportes.
 
 ## Más documentación
 

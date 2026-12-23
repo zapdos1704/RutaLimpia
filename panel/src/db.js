@@ -454,7 +454,7 @@ const GPS_MAX_RADIUS_KM = 25;
    flush_gps_logs, pero hay despliegues donde la columna quedó como "event_type".
    En vez de adivinar, se detecta una sola vez y se recuerda. Si ninguna existe,
    la app sigue funcionando: simplemente no habrá eventos que mostrar. */
-const EVENT_COLUMN_CANDIDATES = ['event', 'event_type'];
+const EVENT_COLUMN_CANDIDATES = ['event_type', 'event'];   // producción usa event_type
 let _eventColumnPromise = null;
 
 export function getEventColumn() {

@@ -3,6 +3,7 @@ import '../map-engine.js';
 import '../css/page-5.css';
 import { getCampaigns, getVehicles, getTelemetry, insertCampaign, updateCampaign, deleteCampaign, getSession, getCurrentUserProfile, getNotifications, signOut, getRoutes, uploadCampaignImage, removeCampaignImage, campaignImageUrl, CAMPAIGN_IMAGE_MAX } from '../db.js';
 import { escapeHtml } from '../html-text.js';
+import { mapStyleFor, followTheme } from '../v2-map-style.js';
 
 /* ── SESIÓN / LOGOUT ── */
 window.doLogout = async function() {

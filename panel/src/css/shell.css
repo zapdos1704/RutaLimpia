@@ -120,3 +120,7 @@
 .maplibregl-ctrl-group button:not(:disabled):hover { background: var(--hover); }
 [data-theme='dark'] .maplibregl-ctrl-icon { filter: invert(1) brightness(1.3); }
 .maplibregl-ctrl-attrib { font-size: 10px; }
+/* En el celular el aviso sale arriba: abajo tapaba los botones de los formularios y el menú. */
+@media (max-width: 760px) {
+  .toast { top: calc(12px + env(safe-area-inset-top)); bottom: auto; transform: translate(-50%, -20px); width: max-content; max-width: calc(100vw - 32px); }
+}

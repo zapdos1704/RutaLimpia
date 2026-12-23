@@ -40,5 +40,10 @@ Object.assign(window, {
   showToast,
   hidePageLoader: loaded,
   initShared() {},
-  doLogout() { window.location.href = 'acceso.html'; },
+  /* Cierra la sesión de verdad en cualquier página: si solo se cambia de página, acceso.html la encuentra abierta y regresa. */
+  async doLogout() {
+    const { signOut } = await import('./db.js');
+    await signOut();
+    window.location.href = 'acceso.html';
+  },
 });
