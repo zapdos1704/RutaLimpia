@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   haversineM, bearingDeg, cumulativeM, pointAt, stepIndexAt, detectTurns, fallbackSteps,
   normalizePlan, buildPrintHtml, routeSvg, projector, fmtKm, fmtMin, escapeHtml, packAiPlan, unpackAiPlan,
-} from '../route-playback.js';
+} from '../panel/src/route-playback.js';
 
 const LNG0 = -102.7245, LAT0 = 20.0538;
 const M_LAT = 1 / 110540;

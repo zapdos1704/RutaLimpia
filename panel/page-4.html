@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <script>
+    try { document.documentElement.dataset.theme = localStorage.getItem('rl_theme') === 'dark' ? 'dark' : 'light'; } catch (e) { document.documentElement.dataset.theme = 'light'; }
+  </script>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<title>Resumen · RutaLimpia</title>
+<meta name="theme-color" content="#051d4d"/>
+<link rel="icon" href="rutalimpia-logo.png"/>
+</head>
+<body data-shell="v2" data-page="resumen" class="is-loading">
+<div class="app">
+  <div class="main">
+    <section class="view"><div class="page">
+
+      <div class="toolbar">
+        <div class="seg" role="tablist" aria-label="Periodo" id="period">
+          <button class="on" data-period="diario" role="tab">Hoy</button>
+          <button data-period="semanal" role="tab">Semana</button>
+          <button data-period="mensual" role="tab">Mes</button>
+        </div>
+        <span class="updated" id="updated"><i data-lucide="refresh-cw"></i>Cargando…</span>
+      </div>
+
+      <div class="kpis" id="kpis"></div>
+
+      <div class="grid">
+        <article class="card c8">
+          <div class="card-h"><div><h2>Flota ahora</h2><p>Toca un camión para verlo en el mapa</p></div><div class="end"><a class="more" href="page-1.html">Abrir mapa <i data-lucide="arrow-up-right"></i></a></div></div>
+          <div class="table-wrap"><table class="clickable rows-phone" aria-label="Estado de cada camión">
+            <thead><tr><th>Camión</th><th>Chofer</th><th>Estado</th><th>Ruta de hoy</th><th>Última señal</th></tr></thead>
+            <tbody id="fleet-rows"><tr><td colspan="5" class="cell-muted">Cargando…</td></tr></tbody>
+          </table></div>
+        </article>
+        <div class="c4 stackcol">
+          <article class="card">
+            <div class="card-h"><div><h2>Estado de la flota</h2><p id="fleet-count">—</p></div></div>
+            <div class="stack" id="fleet-stack" role="img" aria-label="Distribución de la flota por estado"></div>
+            <ul class="status-list" id="fleet-status"></ul>
+          </article>
+          <article class="card">
+            <div class="card-h"><div><h2>Alertas recientes</h2><p>Se actualizan solas</p></div><div class="end"><button class="more" data-open="sheet-notif">Ver todas</button></div></div>
+            <ul class="feed" id="alerts"><li class="cell-muted">Cargando…</li></ul>
+          </article>
+        </div>
+
+        <article class="card c8">
+          <div class="card-h"><div><h2>Toneladas recolectadas</h2><p>Últimos 7 días · hoy sigue en curso</p></div></div>
+          <div class="chart" id="tons"></div>
+        </article>
+        <article class="card c4">
+          <div class="card-h"><div><h2>Avance por turno</h2><p id="turns-sub">Rutas programadas</p></div></div>
+          <div id="turns-legend"></div>
+          <div class="hrows" id="turns"></div>
+        </article>
+
+        <article class="card c7">
+          <div class="card-h"><div><h2>Servicio a domicilio</h2><p id="svc-sub">Vecinos que avisaron que sacarían basura</p></div></div>
+          <div id="survey" style="padding:0 18px 18px;display:grid;gap:14px"></div>
+        </article>
+        <article class="card c5">
+          <div class="card-h"><div><h2>Rutas por chofer</h2><p>Terminadas de las asignadas</p></div></div>
+          <div id="drivers-legend"></div>
+          <div class="hrows" id="drivers"></div>
+        </article>
+
+        <article class="card c7">
+          <div class="card-h"><div><h2>Quejas recientes</h2><p>Reportes de vecinos desde la app</p></div><div class="end"><a class="more" href="page-8.html">Ver todas <i data-lucide="arrow-up-right"></i></a></div></div>
+          <div class="table-wrap"><table class="clickable" aria-label="Quejas recientes"><thead><tr><th>Folio</th><th>Motivo</th><th>Detalle</th><th>Estado</th><th>Recibida</th></tr></thead><tbody id="complaints"></tbody></table></div>
+        </article>
+        <article class="card c5">
+          <div class="card-h"><div><h2>Próximas campañas</h2><p id="camps-sub">—</p></div><div class="end"><a class="more" href="page-5.html">Ver todas</a></div></div>
+          <div id="camps" style="padding:0 8px 10px;display:grid;gap:2px"></div>
+        </article>
+      </div>
+
+      <div class="section-title"><h2>Más indicadores</h2><p>Lo que se consulta menos</p></div>
+      <div class="grid">
+        <article class="card c4"><div class="card-h"><div><h2>Equipo de los camiones</h2><p>Promedio de la flota en este momento</p></div></div><div id="telemetry" style="padding:0 18px 18px;display:grid;gap:12px"></div></article>
+        <article class="card c4"><div class="card-h"><div><h2>Tipos de ruta</h2><p>Recolecciones del periodo por tipo</p></div></div><ul class="status-list" id="route-types"></ul></article>
+        <article class="card c4"><div class="card-h"><div><h2>Actividad por día</h2><p>Rutas terminadas en el periodo</p></div></div><div id="heat" style="padding:0 18px 18px"></div></article>
+      </div>
+
+    </div></section>
+  </div>
+</div>
+
+<script type="module" src="/src/pages/page-4.js"></script>
+</body>
+</html>

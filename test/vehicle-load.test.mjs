@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { describeStopsPerLoad, parseStopsPerLoad } from '../vehicle-load.js';
+import { describeStopsPerLoad, parseStopsPerLoad } from '../panel/src/vehicle-load.js';
 
 test('parseStopsPerLoad acepta enteros, decimales y coma decimal', () => {
   assert.deepEqual(parseStopsPerLoad('120'), { ok: true, value: 120 });

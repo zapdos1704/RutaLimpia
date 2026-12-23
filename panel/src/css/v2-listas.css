@@ -1,0 +1,73 @@
+/* Listados con tarjetas (Camiones, Campañas, Incidencias, Quejas) · diseño nuevo */
+.list-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; align-items: start; }
+.icard { display: grid; gap: 14px; padding: 16px; scroll-margin-top: 16px; }
+.icard.flash { animation: flash 1.6s var(--ease); }
+@keyframes flash { 0%, 40% { box-shadow: 0 0 0 3px var(--brand); } 100% { box-shadow: var(--shadow); } }
+.ic-head { display: flex; gap: 12px; align-items: flex-start; }
+.ic-head h3 { font: 600 17px var(--font-display); letter-spacing: -.01em; }
+.ic-head small { display: block; color: var(--ink-3); font-size: 12.5px; margin-top: 2px; }
+.ic-head > div { flex: 1; min-width: 0; }
+.ic-head .chip { flex-shrink: 0; }
+.ic-color { width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0; display: grid; place-items: center; color: #fff; }
+.ic-color svg { width: 18px; height: 18px; }
+.facts { display: grid; gap: 8px; margin: 0; font-size: 13px; }
+.facts div { display: grid; grid-template-columns: 104px 1fr; gap: 10px; }
+.facts dt { color: var(--ink-3); }
+.facts dd { margin: 0; font-weight: 500; min-width: 0; }
+.crew { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.person { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 4px 0 4px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--line); font-size: 12.5px; font-weight: 500; }
+.person .ini { width: 20px; height: 20px; border-radius: 50%; background: var(--brand-soft); color: var(--brand-ink); font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+.person em { font-style: normal; color: var(--ink-3); font-size: 11.5px; margin-right: 4px; }
+.person button { width: 20px; height: 20px; border: 0; background: none; color: var(--ink-3); border-radius: 50%; display: grid; place-items: center; cursor: pointer; }
+.person button:hover { background: var(--hover); color: var(--crit-ink); }
+.person button svg { width: 12px; height: 12px; }
+.ic-foot { display: flex; gap: 8px; align-items: center; padding-top: 12px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.ic-foot .menu-wrap { margin-left: auto; }
+.ic-desc { font-size: 13.5px; color: var(--ink-2); line-height: 1.45; }
+.poster { height: 120px; border-radius: 12px; background: linear-gradient(135deg, var(--brand-soft), color-mix(in srgb, var(--cyan) 20%, var(--surface))); display: grid; place-items: center; color: var(--brand-ink); font-size: 12.5px; gap: 4px; align-content: center; justify-items: center; }
+.poster svg { width: 26px; height: 26px; }
+.poster.none { background: var(--surface-2); color: var(--ink-3); border: 1.5px dashed var(--line-2); }
+.date-badge { width: 48px; height: 52px; border-radius: 12px; background: var(--brand-soft); color: var(--brand-ink); display: grid; place-items: center; align-content: center; flex-shrink: 0; }
+.date-badge b { font: 600 19px/1 var(--font-display); }
+.date-badge small { font-size: 12.5px; font-weight: 600; text-transform: uppercase; margin-top: 2px; }
+.danger-zone { border: 1px solid color-mix(in srgb, var(--crit) 35%, transparent); border-radius: 12px; padding: 12px; display: grid; gap: 10px; }
+.mini-map { height: 180px; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); position: relative; }
+.mini-map .hint-chip { position: absolute; left: 10px; top: 10px; z-index: 2; }
+.priority { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; }
+/* Rastreadores y modelos (Camiones) */
+.eq-bar { padding: 14px 18px; }
+.eq-bar p { font-size: 13px; }
+.inline-form { border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: grid; gap: 12px; background: var(--surface-2); margin: 0 18px 14px; }
+.inline-form .acts { display: flex; gap: 8px; justify-content: flex-end; }
+.cards2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+.cards2 > div + div { border-left: 1px solid var(--line); }
+.icon-btn.danger { color: var(--crit-ink); }
+@media (max-width: 1024px) { .cards2 { grid-template-columns: 1fr; } .cards2 > div + div { border-left: 0; border-top: 1px solid var(--line); } }
+@media (max-width: 760px) { .list-grid { grid-template-columns: 1fr; } .facts div { grid-template-columns: 96px 1fr; } }
+
+/* ── Un solo panel: filtros arriba y renglones debajo (Incidencias, Campañas) ── */
+.one { overflow: hidden; }
+.one-top { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.one-top .filters { flex: 1; min-width: 0; }
+.one-top .search { width: 260px; flex-shrink: 1; min-width: 150px; }
+.fbar-btn b { font-weight: 600; color: var(--ink-3); } .fbar-btn.active b { color: inherit; }
+.badge { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 99px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.badge-red { background: var(--crit-soft); color: var(--crit-ink); } .badge-yellow { background: var(--warn-soft); color: var(--warn-ink); }
+.badge-green { background: var(--good-soft); color: var(--good-ink); } .badge-gray { background: var(--muted-soft); color: var(--ink-2); }
+.form-row > .form-field { min-width: 0; }
+@media (max-width: 760px) {
+  .one-top { flex-wrap: wrap; padding: 10px 12px; gap: 8px; }
+  .one-top .filters { flex: 0 0 calc(100% + 24px); order: 3; }
+  .one-top .search { flex: 1; width: auto; }
+  html .fbar-btn { height: 36px; }
+  .one-top .btn:only-of-type { margin-left: auto; }
+  .tight-phone { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .tight-phone .filters { grid-row: 2; grid-column: 1 / -1; } .tight-phone .end { margin: 0; }
+  .tight-phone .opt, .one-top .opt { display: none; }
+  .tight-phone .btn, .one-top .btn { height: 44px; }
+}
+@media (max-width: 760px) {
+  /* Sin buscador (Campañas): los filtros y el botón comparten renglón. */
+  .one-top:not(:has(.search)) { flex-wrap: nowrap; }
+  .one-top:not(:has(.search)) .filters { flex: 1 1 0; order: 0; margin: 0; }
+}

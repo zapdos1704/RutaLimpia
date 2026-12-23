@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <script>
+    // Supabase consume el fragmento al inicializar la sesión.
+    const recoveryLinkOpened = new URLSearchParams(location.hash.slice(1)).get('type') === 'recovery';
+    try { document.documentElement.dataset.theme = localStorage.getItem('rl_theme') === 'dark' ? 'dark' : 'light'; } catch (e) { document.documentElement.dataset.theme = 'light'; }
+  </script>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<title>Iniciar sesión · RutaLimpia</title>
+<meta name="theme-color" content="#051d4d"/>
+<link rel="icon" href="rutalimpia-logo.png"/>
+</head>
+<body>
+<main class="auth">
+  <section class="auth-form">
+    <div class="auth-top">
+      <a class="auth-brand" href="acceso.html" aria-label="RutaLimpia"><img src="rutalimpia-logo.png" alt=""/><span>ruta<b>limpia</b><i></i></span></a>
+      <button class="icon-btn" data-theme-toggle type="button"></button>
+    </div>
+
+    <!-- 1 · Iniciar sesión -->
+    <div class="auth-card" data-screen="login">
+      <div><h1>Inicia sesión</h1><p class="muted" id="login-sub">Panel del municipio para seguir la recolección</p></div>
+      <div class="notice crit" id="login-alert" hidden role="alert"><i data-lucide="circle-alert"></i><div id="login-alert-t"></div></div>
+      <form class="form" id="f-login" novalidate>
+        <label class="field"><span>Correo</span><input class="input" type="email" id="login-email" autocomplete="username" placeholder="nombre@municipio.gob.mx"/><small class="err" hidden></small></label>
+        <div class="field">
+          <div class="lbl-row"><label for="login-pw">Contraseña</label><button type="button" class="link-btn" data-go="recover">¿Olvidaste tu contraseña?</button></div>
+          <div class="input-wrap"><input class="input" type="password" id="login-pw" autocomplete="current-password"/><button type="button" class="icon-btn" data-eye="login-pw" aria-label="Mostrar contraseña"><i data-lucide="eye"></i></button></div>
+          <small class="err" hidden></small>
+        </div>
+        <button class="btn primary block lg" type="submit" id="btn-login">Entrar</button>
+      </form>
+      <div class="auth-alt"><span class="muted">¿Quieres conocer el panel?</span><a class="link-btn" href="demo/page-4.html">Ver la demostración con datos de ejemplo <i data-lucide="arrow-right"></i></a></div>
+    </div>
+
+    <!-- 2 · Recuperar contraseña -->
+    <div class="auth-card" data-screen="recover" hidden>
+      <button class="link-btn back" type="button" data-go="login"><i data-lucide="arrow-left"></i>Volver</button>
+      <div><h1>Recupera tu acceso</h1><p class="muted">Te enviamos un enlace para que elijas una contraseña nueva.</p></div>
+      <div class="notice crit" id="recover-alert" hidden role="alert"><i data-lucide="circle-alert"></i><div id="recover-alert-t"></div></div>
+      <form class="form" id="f-recover" novalidate>
+        <label class="field"><span>Correo de tu cuenta</span><input class="input" type="email" id="forgot-email" autocomplete="username" placeholder="nombre@municipio.gob.mx"/><small class="err" hidden></small></label>
+        <button class="btn primary block lg" type="submit" id="btn-forgot">Enviar enlace</button>
+      </form>
+    </div>
+
+    <!-- 3 · Enlace enviado -->
+    <div class="auth-card" data-screen="sent" hidden>
+      <span class="big-ico good"><i data-lucide="mail-check"></i></span>
+      <div><h1>Revisa tu correo</h1><p class="muted">Si <b id="sent-to">tu correo</b> está registrado, te llegó un enlace. Vence en 1 hora. Revisa también la carpeta de correo no deseado.</p></div>
+      <button class="btn block lg" type="button" data-go="login">Volver a iniciar sesión</button>
+      <button class="link-btn" type="button" id="btn-resend">¿No llegó? Enviar de nuevo</button>
+    </div>
+
+    <!-- 4 · Elegir contraseña nueva (se abre desde el enlace del correo) -->
+    <div class="auth-card" data-screen="nueva" hidden>
+      <div><h1>Elige tu contraseña</h1><p class="muted" id="new-for">Para tu cuenta del panel</p></div>
+      <form class="form" id="f-new" novalidate>
+        <div class="field"><label for="new-password">Contraseña nueva</label><div class="input-wrap"><input class="input" type="password" id="new-password" autocomplete="new-password" minlength="12"/><button type="button" class="icon-btn" data-eye="new-password" aria-label="Mostrar contraseña"><i data-lucide="eye"></i></button></div>
+          <div class="strength" aria-hidden="true"><span></span><span></span><span></span></div>
+          <ul class="rules" id="n-rules"><li data-r="len"><i data-lucide="circle"></i>Al menos 12 caracteres</li><li data-r="mix"><i data-lucide="circle"></i>Letras y números</li></ul>
+        </div>
+        <label class="field"><span>Repite la contraseña</span><input class="input" type="password" id="new-password2" autocomplete="new-password"/><small class="err" hidden></small></label>
+        <button class="btn primary block lg" type="submit" id="btn-new">Guardar y entrar</button>
+      </form>
+    </div>
+
+    <p class="auth-foot muted">Solo para el personal autorizado del municipio. Los vecinos usan la app RutaLimpia.</p>
+  </section>
+
+  <aside class="auth-side" aria-hidden="true">
+    <div id="auth-map"></div>
+    <div class="auth-overlay">
+      <span class="chip info">Panel municipal · Michoacán</span>
+      <h2>La recolección de tu municipio, en vivo</h2>
+      <ul>
+        <li><i data-lucide="map"></i>Dónde va cada camión y cuánto le falta</li>
+        <li><i data-lucide="message-square-warning"></i>Quejas de vecinos con folio y seguimiento</li>
+        <li><i data-lucide="sparkles"></i>Rutas que mejoran con cada recorrido</li>
+      </ul>
+    </div>
+  </aside>
+</main>
+<div class="toast" id="rl-toast"></div>
+
+<script type="module" src="/src/pages/acceso.js"></script>
+</body>
+</html>

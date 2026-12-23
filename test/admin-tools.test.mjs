@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import {
   AREA_MAX_M2, AREA_MIN_M2, buildSavePayload, circleRing, describeSite, ringAreaM2, shapeOf,
   siteCenter, siteRing, sitesToFeatureCollection,
-} from '../dump-sites.js';
-import { GENERAL, buildSchedulePayload, countByRoute, describeSchedule, normalizeTime, schedulesFor, sortSchedules } from '../schedules.js';
-import { NEEDS_SQL_008, friendlyDbError, isDenied, isMissingSql } from '../db-errors.js';
-import { haversineM } from '../geo.js';
+} from '../panel/src/dump-sites.js';
+import { GENERAL, buildSchedulePayload, countByRoute, describeSchedule, normalizeTime, schedulesFor, sortSchedules } from '../panel/src/schedules.js';
+import { NEEDS_SQL_008, friendlyDbError, isDenied, isMissingSql } from '../panel/src/db-errors.js';
+import { haversineM } from '../panel/src/geo.js';
 
 const C = [-102.73, 19.99];
 // ~157 m x 156 m

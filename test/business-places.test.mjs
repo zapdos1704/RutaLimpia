@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import {
   businessBounds, businessCsv, businessFeatures, businessGroups, businessListHtml, businessPopupHtml, businessRows,
   createBusinessLayer, csvCell, fileSlug, filterBusinesses,
-} from '../business-places.js';
+} from '../panel/src/business-places.js';
 
 const TALLER = { id: 'a', name: 'Taller Ávila', business_type: 'Refacciones', legal_name: null,
   business_address: 'Av. Juárez 10, Sahuayo', business_lat: 20.06, business_lng: -102.72, route_id: 'r1', route_name: 'Centro', created_at: '2026-12-06T18:00:00Z' };
@@ -114,7 +114,7 @@ test('createBusinessLayer: si el mapa no terminó de cargar, espera y vuelve a i
 });
 
 test('el panel pide solo las columnas que la base deja leer y nunca la dirección cifrada', () => {
-  const db = readFileSync(new URL('../db.js', import.meta.url), 'utf8');
+  const db = readFileSync(new URL('../panel/src/db.js', import.meta.url), 'utf8');
   const cols = db.match(/const BUSINESS_COLUMNS = '([^']+)'/)[1].split(',').map(s => s.trim());
   const granted = ['id', 'kind', 'name', 'legal_name', 'business_type', 'business_address', 'business_lat', 'business_lng', 'route_id', 'created_at'];
   assert.ok(cols.every(c => granted.includes(c)), `columna no permitida en ${cols}`);
@@ -122,7 +122,7 @@ test('el panel pide solo las columnas que la base deja leer y nunca la direcció
 });
 
 test('la pestaña Negocios es solo para el administrador y no aparece en la demostración', () => {
-  const src = readFileSync(new URL('../municipal-catalog.js', import.meta.url), 'utf8');
+  const src = readFileSync(new URL('../panel/src/municipal-catalog.js', import.meta.url), 'utf8');
   assert.match(src, /const seesBusinesses = admin && !preview/);
   assert.match(src, /\$\{seesBusinesses \? '<button class="mc-tab" data-tab="businesses"/);
 });

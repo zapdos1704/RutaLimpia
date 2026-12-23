@@ -12,16 +12,13 @@ server {
         try_files $uri $uri.html $uri/ =404;
     }
 
-    # ── Código de la aplicación: SIEMPRE revalidar ──
-    # Este proyecto no tiene build ni hashes en los nombres de archivo:
-    # db.js sigue llamándose db.js en cada despliegue. Cachearlo "agresivamente"
-    # hacía que, tras publicar, el navegador siguiera ejecutando la versión
-    # anterior durante días — de ahí las páginas que se quedaban con datos y
-    # comportamiento viejos.
-    #
-    # no-cache NO significa "no guardar": el navegador conserva el archivo y
-    # pregunta con If-None-Match. Si no cambió, nginx responde 304 (unos bytes)
-    # y la carga sigue siendo rápida, pero nunca se sirve código obsoleto.
+    # ── Código compilado por Vite: el nombre lleva el hash del contenido ──
+    # Si el código cambia, el archivo se llama distinto, así que se puede guardar un año.
+    location ~* /(panel|landing)-assets/ {
+        add_header Cache-Control "public, max-age=31536000, immutable";
+    }
+
+    # Las páginas siempre se revalidan: son las que apuntan a los archivos nuevos.
     location ~* \.(html|js|css|json)$ {
         add_header Cache-Control "no-cache, must-revalidate";
         etag on;

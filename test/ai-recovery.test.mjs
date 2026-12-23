@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AiUnavailableError, describeAiFailure, fetchWithRecovery } from '../ai-recovery.js';
+import { AiUnavailableError, describeAiFailure, fetchWithRecovery } from '../panel/src/ai-recovery.js';
 
 const respuesta = (status, body = {}) => ({ ok: status >= 200 && status < 300, status, text: async () => (typeof body === 'string' ? body : JSON.stringify(body)) });
 const opciones = { retryWaitMs: 5, timeoutMs: 1000 };

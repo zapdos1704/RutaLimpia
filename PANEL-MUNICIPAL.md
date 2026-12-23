@@ -2,11 +2,11 @@
 
 La portada y la pantalla de acceso enlazan a `/demo/page-4.html`. El menú de demostración permite pasar a cualquier sección y reiniciar los ejemplos. Los datos ficticios se conservan al recargar en la misma pestaña. No introduzcas información real.
 
-El catálogo rápido permite probar rutas y turnos sin dibujar. Desde el mapa se editan geocercas, dispositivos y modelos. En la demostración el recorrido manual une los extremos en línea recta a una velocidad ilustrativa de 15 km/h. No sirve para conducción. El mapa necesita internet. La demostración no transmite posiciones, entrena modelos ni modifica Supabase.
+Desde el mapa se editan geocercas, dispositivos y modelos. En la demostración el recorrido manual une los extremos en línea recta a una velocidad ilustrativa de 15 km/h. No sirve para conducción. El mapa necesita internet. La demostración no transmite posiciones, entrena modelos ni modifica Supabase.
 
 ## Ejecución
 
-Con Node 22 y las dependencias instaladas, usa `npm run preview:panel` y abre `http://127.0.0.1:3000/demo/page-4.html`. Ejecuta `node tools/build-demo.mjs` para regenerar la copia tras editar el panel. La carpeta demo se genera también con `npm run build`. Para publicar sirve el contenido de .site-build. El acceso real en una vista previa local necesita Supabase local.
+Con Node 22 y las dependencias instaladas, ejecuta `npm run build` y luego `npm run preview:panel`, y abre `http://127.0.0.1:3000/demo/page-4.html`. Para ver los cambios al momento usa `npm run dev:demo`. La demostración es una segunda compilación del mismo panel con datos ficticios. Para publicar sirve el contenido de .site-build. El acceso real en una vista previa local necesita Supabase local.
 
 ## Antes de actualizar el panel real
 

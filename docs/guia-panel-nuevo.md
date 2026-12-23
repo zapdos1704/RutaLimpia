@@ -2,7 +2,7 @@
 
 ## Menú, búsqueda y cuenta
 
-El menú permite cambiar de pantalla. Para ir directo a algo, en la computadora pulsa Ctrl K (o haz clic en el buscador del encabezado) y escribe el número económico de un camión, el nombre de una ruta, el folio de una queja o el nombre de una campaña; luego elige el resultado. Para consultar avisos, abre la campana del encabezado. En Ajustes puedes cambiar al tema oscuro. En Mi cuenta puedes cambiar tu contraseña, cerrar la sesión en otros equipos o salir. La Demostración usa datos ficticios y tiene su propio apartado en el menú.
+El menú está en la barra superior; en el celular está abajo, y «Más» abre el resto de las secciones. Para ir directo a algo, en la computadora pulsa Ctrl K (o toca la lupa de la barra superior) y escribe el número económico de un camión, el nombre de una ruta, el folio de una queja o el nombre de una campaña; luego elige el resultado. Para consultar avisos, abre la campana del encabezado. En tu cuenta, arriba a la derecha, puedes cambiar al tema oscuro, cambiar tu contraseña, cerrar la sesión en otros equipos o salir. La Demostración usa datos ficticios y se reinicia desde el botón «Demo».
 
 ## Resumen
 
@@ -26,7 +26,7 @@ En Tiraderos y calles puedes consultar tiraderos o registrar un cierre con Marca
 
 ## Campañas
 
-Para anunciar una actividad, pulsa Nueva campaña, captura nombre, fechas y lugar. Elige Toda la población o Solo ciertas rutas, revisa la opción de avisar a los vecinos y pulsa Guardar campaña. Para actualizar una campaña, búscala por estado, pulsa Ver detalles, luego Editar y guarda los cambios.
+Para anunciar una actividad, pulsa Nueva campaña, captura nombre, fechas y lugar. Elige Toda la población o Solo ciertas rutas, revisa la opción de avisar a los vecinos y pulsa Guardar campaña. Para actualizar una campaña, búscala por estado, tócala, pulsa Editar y guarda los cambios.
 
 ## Incidencias
 
@@ -34,7 +34,7 @@ Para reportar un problema, pulsa Nueva incidencia, elige vehículo, prioridad y 
 
 ## Quejas
 
-Para priorizar reportes, abre Pendientes y selecciona una categoría. Usa Zonas por ruta para ubicar dónde se concentran o Lista por ruta para revisarlos por recorrido. Cuando el equipo haya atendido el caso, pulsa Marcar resuelta. Consulta Resueltas para verificar el cambio.
+Todo está en un solo panel: la lista a la izquierda y el mapa a la derecha (en el celular, los botones Mapa y Lista cambian entre los dos). Solo aparecen las quejas del municipio de tu cuenta. Para priorizar, elige Pendientes y un motivo, busca por folio, calle o motivo, o elige una ruta; también puedes tocar su zona en el mapa. Toca una queja para ver el detalle y, cuando el equipo la haya atendido, pulsa Marcar resuelta. Consulta Resueltas para verificar el cambio.
 
 ## Preguntas frecuentes
 

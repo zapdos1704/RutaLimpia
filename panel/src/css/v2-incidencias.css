@@ -1,0 +1,25 @@
+/* Incidencias: un solo panel; cada incidencia es un renglón. */
+.inc-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 20px; padding: 14px 18px; border-bottom: 1px solid var(--line); box-shadow: inset 3px 0 0 var(--tone, transparent); transition: background .15s; }
+.inc-card:last-child { border-bottom: 0; }
+.inc-card:hover { background: var(--hover); }
+.inc-card.alta { --tone: var(--crit); } .inc-card.atencion { --tone: var(--warn); } .inc-card.resuelta { --tone: var(--good); }
+.inc-card.device { --tone: var(--dev-color, #a855f7); }
+.inc-left { min-width: 0; display: grid; gap: 4px; align-content: start; }
+.inc-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.inc-id { font-size: 12px; color: var(--ink-3); order: 2; } .inc-card.device .inc-id { color: var(--dev-color, #a855f7); font-weight: 600; }
+.inc-name { font-size: 14.5px; font-weight: 600; }
+.inc-route { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--brand-ink); }
+.inc-route svg { width: 14px; height: 14px; fill: currentColor; }
+.inc-section-label { display: none; }
+.inc-motivo { font-size: 13.5px; color: var(--ink-2); overflow-wrap: anywhere; }
+.inc-right { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; align-content: center; max-width: 560px; }
+.inc-date { font-size: 12.5px; color: var(--ink-3); }
+.inc-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn-inc { height: 34px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-1); font: 600 13px var(--font-ui); cursor: pointer; }
+.btn-inc:hover { background: var(--hover); }
+.btn-inc.primary { background: var(--brand); border-color: var(--brand); color: #fff; } .btn-inc.primary:hover { background: var(--brand-hover); }
+.btn-submit { height: 38px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--brand); color: #fff; font: 600 13px var(--font-ui); display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+@media (max-width: 900px) {
+  .inc-card { grid-template-columns: minmax(0, 1fr); padding: 14px; gap: 10px; }
+  .inc-right { justify-content: flex-start; } .inc-actions { flex-basis: 100%; } .btn-inc { flex: 1 1 auto; height: 40px; }
+}

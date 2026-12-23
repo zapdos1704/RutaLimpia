@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <script>
+    try { document.documentElement.dataset.theme = localStorage.getItem('rl_theme') === 'dark' ? 'dark' : 'light'; } catch (e) { document.documentElement.dataset.theme = 'light'; }
+  </script>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<title>Mapa en vivo · RutaLimpia</title>
+<meta name="theme-color" content="#051d4d"/>
+<link rel="icon" href="rutalimpia-logo.png"/>
+</head>
+<body data-shell="v2" data-page="mapa" class="is-loading">
+<div class="app">
+  <div class="main">
+    <section class="view mapview">
+
+    <!-- Camiones: tarjeta flotante sobre el mapa -->
+    <aside class="sidebar units" aria-label="Camiones">
+      <div class="units-h">
+        <div class="units-t"><h2>Camiones</h2><span class="muted" id="units-n"></span>
+          <button class="icon-btn sm ghost" id="sb-toggle" type="button" aria-expanded="true" aria-label="Ocultar la lista de camiones" title="Ocultar la lista de camiones"><i data-lucide="panel-left-close"></i></button></div>
+        <label class="search"><i data-lucide="search"></i><input id="search-input" placeholder="Buscar camión o placas" aria-label="Buscar camión"/></label>
+        <div class="filter-tabs">
+          <button class="ftab active" onclick="filterVehicles('all',this)">Todos</button>
+          <button class="ftab" onclick="filterVehicles('active',this)">Activos</button>
+          <button class="ftab" onclick="filterVehicles('averia',this)">En taller o baja</button>
+        </div>
+      </div>
+      <div class="vehicles-list ulist" id="vehicles-list"></div>
+      <div class="units-f"><button class="btn" id="btn-new-truck" type="button"><i data-lucide="plus"></i>Agregar camión</button></div>
+    </aside>
+    <button class="float units-open" id="units-open" type="button" hidden><i data-lucide="panel-left-open"></i>Camiones <b id="units-open-n"></b></button>
+
+    <!-- MAPA -->
+    <div class="map-wrap">
+
+      <!-- Alerta de camiones pausados / con bloqueo -->
+      <div class="alert-strip" id="alert-strip" hidden></div>
+
+      <div class="map-stage" id="map-stage">
+        <div id="map"></div>
+
+        <div class="draw-hint" id="draw-hint">
+          <span id="draw-hint-text">Haz clic en dos esquinas para delimitar el área</span>
+          <button type="button" id="draw-undo" onclick="undoPlanPoint()" hidden>Deshacer</button>
+          <button type="button" id="draw-finish" onclick="finishPlanDraw()" hidden>Terminar zona</button>
+          <button type="button" onclick="cancelAreaDraw()">Cancelar</button>
+        </div>
+
+        <!-- ══ Reproductor del recorrido ══ -->
+        <div class="playbar" id="playbar" hidden>
+          <div class="pb-top">
+            <button class="pb-play" id="pb-play" onclick="togglePlay()" aria-label="Reproducir"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
+            <div class="pb-info">
+              <div class="pb-veh" id="pb-veh">—</div>
+              <div class="pb-clock" id="pb-clock">—</div>
+            </div>
+            <div class="pb-speeds" id="pb-speeds"></div>
+            <button class="pb-close" id="pb-collapse" onclick="togglePlaybarCollapsed()"
+                    aria-label="Ocultar controles" title="Ocultar controles"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg></button>
+            <button class="pb-close" onclick="closePlayback()" aria-label="Cerrar reproductor"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
+          </div>
+          <input class="pb-scrub" id="pb-scrub" type="range" min="0" max="1000" value="0" step="1"
+                 aria-label="Posición en el recorrido"/>
+          <div class="pb-foot">
+            <span id="pb-start">—</span>
+            <span class="pb-stat" id="pb-stat">—</span>
+            <span id="pb-end">—</span>
+          </div>
+        </div>
+
+      <div class="map-actions maptools">
+        <button class="tool-btn" id="btn-events" type="button" onclick="toggleEventsPanel()" title="Alertas y eventos de la flota"><i data-lucide="triangle-alert"></i><span class="lbl">Alertas</span><span class="n" id="alerts-n" hidden></span></button>
+        <div class="layers" id="map-layers" role="group" aria-label="Capas del mapa">
+          <button id="btn-rutas" type="button" onclick="toggleRoutes(this)" title="Recorridos de hoy"><i data-lucide="spline"></i><span>Recorridos</span></button>
+          <button id="btn-plans" type="button" onclick="togglePlans()" title="Zonas de cada ruta"><i data-lucide="hexagon"></i><span>Zonas</span></button>
+        </div>
+        <a class="tool-btn" href="page-10.html" title="Rutas y horarios"><i data-lucide="route"></i><span class="lbl">Rutas y horarios</span></a>
+        <button class="tool-btn primary" id="btn-new-route" type="button" title="Nueva ruta"><i data-lucide="plus"></i><span class="lbl">Nueva ruta</span></button>
+      </div>
+
+        <!-- Panel minimizado: deja el mapa despejado sin perder el camión -->
+        <button class="vp-mini" id="vp-mini" hidden onclick="restoreVehiclePanel()"
+                title="Volver a abrir el detalle"></button>
+
+        <!-- Panel de eventos de toda la flota -->
+        <div id="events-panel">
+          <div class="ep-header">
+            <span class="ep-title"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zM7 7h10v2H7V7zm0 4h10v2H7v-2zm0 4h7v2H7v-2z"/></svg> Alertas y eventos</span>
+            <button class="vp-close" onclick="closeEventsPanel()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
+          </div>
+          <!-- Filtros por tipo de incidencia -->
+          <div class="mf-wrap" id="mf-wrap">
+            <button class="mf-toggle" id="mf-toggle" type="button" aria-expanded="true" title="Ocultar las incidencias"><span class="mf-chev">▾</span><span class="mf-toggle-label">Incidencias</span></button>
+            <div class="map-filters" id="map-filters">
+              <span class="mf-label">Incidencias</span>
+              <span style="font-size:11px;color:var(--text-2)">cargando…</span>
+            </div>
+          </div>
+
+          <div class="ep-filter">
+            <select class="form-select" id="ev-type-filter" style="font-size:12px;padding:8px 12px">
+              <option value="all">Todos los tipos de evento</option>
+            </select>
+          </div>
+          <div class="ep-list" id="events-list"></div>
+        </div>
+
+      <!-- Panel detalle vehículo -->
+      <div id="vehicle-panel">
+        <div class="vp-header">
+          <span class="vp-title">Detalle del vehículo</span>
+          <button class="vp-close" id="vp-minimize" onclick="minimizeVehiclePanel()"
+                  title="Minimizar y ver solo el recorrido" aria-label="Minimizar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19h12v2H6z"/></svg></button>
+          <button class="vp-close" onclick="closeVehiclePanel()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
+        </div>
+
+        <div class="vp-avatar-row">
+          <div class="vp-avatar">
+            <svg viewBox="0 0 24 24"><path d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9l1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>
+          </div>
+          <div class="vp-head-txt">
+            <div class="vp-id" id="vp-id">VH-001</div>
+            <div class="vp-ruta" id="vp-ruta">—</div>
+            <div class="vp-status green" id="vp-status"><i class="dot"></i>Activo</div>
+          </div>
+        </div>
+
+        <!-- Alerta de pausa / bloqueo: fuera de las pestañas, siempre visible -->
+        <div id="vp-alert-slot"></div>
+
+        <!-- Pestañas: cada una cabe entera, sin desplazamiento vertical -->
+        <div class="vp-tabs" role="tablist">
+          <button class="vp-tab active" role="tab" data-vtab="estado"    onclick="showVehicleTab('estado')">Estado</button>
+          <button class="vp-tab"        role="tab" data-vtab="datos"     onclick="showVehicleTab('datos')">Datos</button>
+          <button class="vp-tab"        role="tab" data-vtab="recorrido" onclick="showVehicleTab('recorrido')">Ruta</button>
+          <button class="vp-tab"        role="tab" data-vtab="eventos"   onclick="showVehicleTab('eventos')">Eventos<span class="vp-tab-badge" id="vp-tab-ev-badge" hidden>0</span></button>
+        </div>
+
+        <div class="vp-panes">
+          <!-- ── Estado ── -->
+          <div class="vp-pane active" id="vpane-estado">
+            <div class="vp-gauge-row" id="vp-gauges"></div>
+            <div class="vp-signals" id="vp-signals"></div>
+          </div>
+
+          <!-- ── Datos ── -->
+          <div class="vp-pane" id="vpane-datos">
+            <div class="vp-row"><span class="vp-row-label">Placa</span><span class="vp-row-val" id="vp-placa">—</span></div>
+            <div class="vp-row"><span class="vp-row-label">Capacidad</span><span class="vp-row-val" id="vp-cap">—</span></div>
+            <div class="vp-row"><span class="vp-row-label">Conductor</span><span class="vp-row-val" id="vp-enc">—</span></div>
+            <div class="vp-row"><span class="vp-row-label">Ayudantes</span><span class="vp-row-val" id="vp-trab">—</span></div>
+          </div>
+
+          <!-- ── Ruta y recorrido ── -->
+          <div class="vp-pane" id="vpane-recorrido">
+            <div class="vp-row">
+              <span class="vp-row-label" id="vp-route-name">Sin ruta hoy</span>
+              <span class="vp-row-val" id="vp-route-km"></span>
+            </div>
+            <button class="vp-btn primary" id="vp-route-btn" onclick="toggleVehicleRoute()" style="width:100%">Mostrar ruta asignada</button>
+
+            <div class="vp-field">
+              <label class="vp-field-lbl" for="vp-date">Día del recorrido</label>
+              <div class="vp-day-row">
+                <button class="vp-day-nav" type="button" id="vp-day-prev"
+                        onclick="shiftTrailDay(-1)" aria-label="Día anterior" title="Día anterior">‹</button>
+                <input class="vp-select" type="date" id="vp-date" onchange="onTrailDayChange()"/>
+                <button class="vp-day-nav" type="button" id="vp-day-next"
+                        onclick="shiftTrailDay(1)" aria-label="Día siguiente" title="Día siguiente">›</button>
+              </div>
+              <button class="vp-link" type="button" id="vp-day-today" onclick="goToday()">Ir a hoy</button>
+            </div>
+
+            <div class="vp-field">
+              <label class="vp-field-lbl" for="vp-window">Periodo</label>
+              <select class="vp-select" id="vp-window" onchange="onTrailWindowChange()"></select>
+            </div>
+
+            <div class="vp-trail-stats" id="vp-trail-stats">
+              <div class="vp-trail-empty">Cargando recorrido…</div>
+            </div>
+            <div class="vp-trail-btns">
+              <button class="vp-btn outline" id="vp-trail-btn" onclick="toggleVehicleTrail()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.06 13.06 10.94 15.18 8.82 13.06 6.7 15.18l2.12 2.12-2.12 2.12 1.41 1.41 2.12-2.12 2.12 2.12 2.12-2.12-2.12-2.12 2.12-2.12-1.41-1.41zM17.66 4.93 15.54 2.81 13.42 4.93l2.12 2.12-2.12 2.12 1.41 1.41 2.12-2.12 2.12 2.12 2.12-2.12-2.12-2.12 2.12-2.12-1.41-1.41-2.12 2.12zM12 12.5 11.5 12 4 19.5V20h.5L12 12.5z"/></svg> Ocultar</button>
+              <button class="vp-btn outline" id="vp-play-btn" onclick="openPlayback()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg> Reproducir</button>
+            </div>
+            <label class="vp-check" title="Ajusta el trazo a las calles reales usando la red vial de OpenStreetMap">
+              <input type="checkbox" id="vp-snap" onchange="onSnapToggle()"/>
+              <span>Ajustar el trazo a las calles</span>
+            </label>
+            <div class="vp-snap-note" id="vp-snap-note"></div>
+            <button class="vp-link" type="button" onclick="openOsrmModal()">Servidor de ajuste…</button>
+          </div>
+
+          <!-- ── Eventos ── -->
+          <div class="vp-pane" id="vpane-eventos">
+            <div class="vp-events" id="vp-events">
+              <div class="vp-trail-empty">Cargando…</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="vp-actions">
+          <button class="vp-btn outline" onclick="closeVehiclePanel()">Cerrar</button>
+          <button class="vp-btn primary" onclick="openRouteModalForVehicle()">Nueva ruta con IA</button>
+        </div>
+      </div>
+      </div><!-- /map-stage -->
+    </div>
+    </section>
+  </div>
+</div>
+
+<!-- ══ MODAL: SERVIDOR DE AJUSTE A CALLES ══ -->
+<div class="modal-overlay" id="osrm-modal">
+  <div class="dialog" role="dialog">
+    <div class="modal-header">
+      <span class="modal-title">Servidor de ajuste a calles</span>
+      <button class="modal-close" data-close-osrm="1" aria-label="Cerrar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="ai-note">
+        El trazo se pega a las calles reales usando <strong>OSRM</strong>. Por defecto se usa
+        el servidor de RutaLimpia, con la sesión con la que entraste; no hace falta ninguna clave.
+      </div>
+
+      <div class="form-field">
+        <label class="form-label" for="osrm-url">Dirección del servidor</label>
+        <input class="form-input" id="osrm-url" placeholder="https://api.rutalimpia.online/api/v1/ai/osrm"/>
+        <span class="form-hint">Vacío = servidor de RutaLimpia.</span>
+      </div>
+
+      <div class="form-field">
+        <label class="form-label">Atajos</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn-cancel" type="button" onclick="setOsrmPreset('')">Público</button>
+          <button class="btn-cancel" type="button" onclick="setOsrmPreset('https://router.project-osrm.org')">Demo público</button>
+          <button class="btn-cancel" type="button" onclick="setOsrmPreset('http://localhost:5000')">Local (5000)</button>
+        </div>
+      </div>
+
+      <div class="osrm-result wait" id="osrm-result">Sin probar todavía.</div>
+
+      <div class="ai-note">
+        ¿Cómo levantar el tuyo? Está documentado paso a paso en
+        <strong>docs/OSRM_PROPIO.md</strong> del microservicio, con su
+        <strong>docker-compose</strong> listo para Michoacán.
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" data-close-osrm="1">Cancelar</button>
+      <button class="btn-cancel" type="button" id="osrm-test-btn" onclick="testOsrm(this)">Probar conexión</button>
+      <button class="btn-new" type="button" onclick="saveOsrm()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: NUEVA RUTA ══ -->
+<div class="modal-overlay" id="route-modal">
+  <div class="dialog" style="--w:640px">
+    <div class="modal-header">
+      <span class="modal-title"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3 20.34 3.03 15 5.1 9 3 3.36 4.9c-.21.07-.36.25-.36.48V20.5c0 .28.22.5.5.5l.16-.03L9 18.9l6 2.1 5.64-1.9c.21-.07.36-.25.36-.48V3.5c0-.28-.22-.5-.5-.5zM15 19l-6-2.11V5l6 2.11V19z"/></svg> <span id="route-editor-title">Nueva ruta</span></span>
+      <button class="modal-close" data-close-route="1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
+    </div>
+
+    <div class="modal-body">
+      <div class="ai-note">
+        Dibuja la zona, marca el inicio y el fin, y decide cómo se define la ruta: <strong>con aprendizaje</strong> (a partir del recorrido real del camión)
+        o <strong>automática con IA</strong>. No hay que teclear ninguna clave: se usa tu sesión.
+      </div>
+
+      <div class="form-row">
+        <div class="form-field">
+          <label class="form-label" for="nr-name">Nombre de la ruta *</label>
+          <input class="form-input" id="nr-name" placeholder="Ej. Ruta Centro Norte"/>
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="pl-vehicle">Camión asignado</label>
+          <select class="form-select" id="pl-vehicle"></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label class="form-label">Color de la zona</label>
+          <div class="pl-colors" id="pl-colors"></div>
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="nr-service">Servicio</label>
+          <select class="form-select" id="nr-service">
+            <option value="public">Público general</option>
+            <option value="commercial">Comercial</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label class="form-label" for="nr-area">Zona</label>
+          <select class="form-select" id="nr-area">
+            <option value="urban">Urbana</option>
+            <option value="rural">Rural</option>
+          </select>
+        </div>
+        <div class="form-field"></div>
+      </div>
+      <details class="pl-more">
+        <summary>Más datos (opcional)</summary>
+        <div class="form-field">
+          <label class="form-label" for="nr-desc">Descripción</label>
+          <textarea class="form-textarea" id="nr-desc" placeholder="Colonias y calles que cubre la ruta…"></textarea>
+        </div>
+        <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+          <label style="display:flex;align-items:center;gap:6px;font-size:11px;cursor:pointer">
+            <input type="checkbox" id="nr-steep"/> Pendiente
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:11px;cursor:pointer">
+            <input type="checkbox" id="nr-narrow"/> Calles angostas
+          </label>
+        </div>
+      </details>
+
+      <div class="ai-step" id="pl-step-1">
+        <div class="ai-step-head"><span class="ai-step-num">1</span> Zona en el mapa</div>
+        <button class="btn-cancel" type="button" id="pl-zone-btn" onclick="startPlanZone()" style="width:100%">Dibujar zona</button>
+        <div class="ai-result" id="pl-zone-info">Haz clic en cada esquina de la zona y termina con «Terminar zona» o doble clic.</div>
+      </div>
+
+      <div class="ai-step" id="pl-step-2">
+        <div class="ai-step-head"><span class="ai-step-num">2</span> Inicio y fin</div>
+        <div class="pl-btn-row">
+          <button class="btn-cancel" type="button" onclick="startPlanPoint('start')">Elegir inicio</button>
+          <button class="btn-cancel" type="button" onclick="startPlanPoint('end')">Elegir fin</button>
+          <button class="btn-cancel" type="button" id="pl-suggest-btn" onclick="suggestPlanRoute(this)">Sugerir con OSRM</button>
+        </div>
+        <div class="ai-result" id="pl-points-info">Primero dibuja la zona. Después marca dónde empieza y dónde termina: la ruta se calcula entre esos dos puntos.</div>
+      </div>
+
+      <div class="ai-step" id="pl-step-mode">
+        <div class="ai-step-head"><span class="ai-step-num">3</span> ¿Cómo se define la ruta?</div>
+        <div class="pl-modes" role="radiogroup" aria-label="Cómo se define la ruta">
+          <label class="pl-mode">
+            <input type="radio" name="pl-mode" value="learning"/>
+            <span class="pl-mode-title">Con aprendizaje</span>
+            <span class="pl-mode-desc">Aprende del recorrido real del camión y arma sola la zona y el horario.</span>
+          </label>
+          <label class="pl-mode">
+            <input type="radio" name="pl-mode" value="ai"/>
+            <span class="pl-mode-title">Automática con IA</span>
+            <span class="pl-mode-desc">La IA traza la ruta dentro de la zona y se queda fija.</span>
+          </label>
+        </div>
+
+        <div class="pl-mode-panel" id="pl-mode-learning" hidden>
+          <div class="ai-note">
+            Toma el GPS del camión, lo ajusta a las calles con el OSRM local y arma <strong>la ruta y la línea del tiempo</strong> con la hora de cada tramo.
+            Con zona, inicio y fin marcados, la ruta queda entre esos puntos; sin ellos crea una zona propia (polígono) alrededor del recorrido.
+          </div>
+          <button class="btn-new" type="button" id="ln-learn-btn" style="width:100%;justify-content:center">Aprender del recorrido del camión</button>
+          <div class="ai-result" id="ln-info">Elige un camión y pulsa el botón.</div>
+        </div>
+
+        <div class="pl-mode-panel" id="pl-mode-ai" hidden>
+          <div class="ai-note">
+            Toma las calles y sus sentidos del OSRM local y arma una ruta entre el inicio y el fin que marcaste: recorre las calles importantes y las justas
+            para que ninguna casa quede lejos (los recolectores atienden a pie el resto), sin vueltas en U y sin calles angostas.
+            Se queda así; solo cambia si hay un bloqueo o el camión se desvía (con el aprendizaje activo).
+          </div>
+          <div class="pl-cov">
+            <label class="form-label" for="ai-cov">Cobertura ↔ tiempo</label>
+            <input type="range" id="ai-cov" min="0" max="100" step="5" value="50" aria-describedby="ai-cov-info"/>
+            <div class="pl-cov-scale"><span>Más rápida</span><span>Todas las calles</span></div>
+            <div class="ai-result" id="ai-cov-info"></div>
+          </div>
+          <button class="btn-new" type="button" id="ai-generate-btn" style="width:100%;justify-content:center">Generar ruta con IA</button>
+          <div class="ai-result" id="ai-info">Marca la zona, el inicio y el fin, y pulsa el botón.</div>
+        </div>
+
+        <label class="pl-switch" id="pl-learn-row" hidden>
+          <input type="checkbox" id="ln-enabled" checked/>
+          <span>
+            <strong>Aprendizaje activo</strong>
+            <small>Encendido: la ruta se ajusta sola si el camión cambia de camino o hay un bloqueo, y se registra el aviso para los vecinos cercanos.
+              Apagado: solo queda la ruta predeterminada del camión. Se puede cambiar después desde la zona en el mapa.</small>
+          </span>
+        </label>
+      </div>
+
+      <div class="ai-step" id="pl-step-3">
+        <div class="ai-step-head"><span class="ai-step-num">4</span> Recorrido</div>
+        <div class="ai-result" id="pl-route-info">Se calcula solo cuando hay inicio y fin.</div>
+        <div class="ai-result" id="pl-timeline-info" hidden></div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn-cancel" data-close-route="1">Cancelar</button>
+      <button class="btn-new" id="nr-save-btn">Guardar ruta</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="/src/pages/page-1.js"></script>
+
+</body>
+</html>

@@ -5,7 +5,7 @@
   "redirects": [{ "source": "/landing.html", "destination": "/", "permanent": false }],
   "headers": [
     {
-      "source": "/(.+\\.(?:js|css))",
+      "source": "/(.*(?:panel|landing)-assets/.+)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
     },
     {

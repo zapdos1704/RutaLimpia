@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addDays, localDate, mergeRows, pct, periodRange, segments, summarize } from '../service-stats.js';
+import { addDays, localDate, mergeRows, pct, periodRange, segments, summarize } from '../panel/src/service-stats.js';
 
 const row = (stat_date, route_id, will_dispose, served, unserved, unconfirmed, route_name = String(route_id).toUpperCase()) =>
   ({ stat_date, route_id, route_name, will_dispose, served, unserved, unconfirmed });

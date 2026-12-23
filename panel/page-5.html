@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <script>
+    try { document.documentElement.dataset.theme = localStorage.getItem('rl_theme') === 'dark' ? 'dark' : 'light'; } catch (e) { document.documentElement.dataset.theme = 'light'; }
+  </script>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<title>Campañas · RutaLimpia</title>
+<meta name="theme-color" content="#051d4d"/>
+<link rel="icon" href="rutalimpia-logo.png"/>
+</head>
+<body data-shell="v2" data-page="campanas" class="is-loading">
+<div class="app">
+  <div class="main">
+    <section class="view"><div class="page">
+
+      <section class="card one" aria-label="Campañas">
+        <header class="one-top">
+          <div class="filters">
+            <button class="fbar-btn active" onclick="filterCamp('all', this)">Todas <b data-count="all"></b></button>
+            <button class="fbar-btn" onclick="filterCamp('active', this)">Activas <b data-count="active"></b></button>
+            <button class="fbar-btn" onclick="filterCamp('planned', this)">Planificadas <b data-count="planned"></b></button>
+            <button class="fbar-btn" onclick="filterCamp('completed', this)">Completadas <b data-count="completed"></b></button>
+            <button class="fbar-btn" onclick="filterCamp('cancelled', this)">Canceladas <b data-count="cancelled"></b></button>
+          </div>
+          <button class="btn primary" id="camp-new" type="button" hidden onclick="openModal()"><i data-lucide="plus"></i><span>Nueva<span class="opt"> campaña</span></span></button>
+        </header>
+        <div class="camp-grid" id="camp-grid"></div>
+      </section>
+    </div></section>
+  </div>
+</div>
+
+<!-- MODAL Detalle de Campaña -->
+<div class="modal-overlay" id="detail-overlay" onclick="if(event.target===this) closeDetail()">
+  <div class="dialog" role="dialog">
+    <div class="modal-header">
+      <span class="modal-title" id="d-title">Detalle</span>
+      <button class="modal-close" onclick="closeDetail()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
+    </div>
+    <div class="modal-body" id="d-body"></div>
+    <div class="modal-footer">
+      <button class="btn-cancel" id="camp-delete" hidden onclick="deleteCurrentCampaign(this)">Eliminar</button>
+      <button class="btn-cancel" onclick="closeDetail()">Cerrar</button>
+      <button class="btn-new" id="camp-edit" hidden onclick="editCurrentCampaign()">Editar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL Nueva Campaña -->
+<div class="modal-overlay" id="modal-overlay" onclick="handleOverlayClick(event)">
+  <div class="dialog" role="dialog">
+    <div class="modal-header">
+      <span class="modal-title" id="camp-form-title">Nueva campaña</span>
+      <button class="modal-close" onclick="closeModal()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-field">
+        <label class="form-label">Nombre de la campaña</label>
+        <input class="form-input" type="text" id="camp-name" placeholder="Ej. Operativo Zona Norte"/>
+      </div>
+      <div class="form-field">
+        <label class="form-label">Tipo</label>
+        <select class="form-select" id="camp-type">
+          <option value="neighborhood_cleanup">Limpieza vecinal</option>
+          <option value="large_waste">Residuos grandes</option>
+          <option value="electronic_waste">Residuos electrónicos</option>
+          <option value="other">Otro</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label class="form-label">Descripción</label>
+        <textarea class="form-textarea" id="camp-desc" placeholder="Describe el objetivo y alcance de la campaña…"></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label class="form-label">Fecha inicio</label>
+          <input class="form-input" type="date" id="camp-start"/>
+        </div>
+        <div class="form-field">
+          <label class="form-label">Fecha fin</label>
+          <input class="form-input" type="date" id="camp-end"/>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label class="form-label" for="camp-start-time">Hora inicio</label>
+          <input class="form-input" type="time" id="camp-start-time"/>
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="camp-end-time">Hora fin</label>
+          <input class="form-input" type="time" id="camp-end-time"/>
+        </div>
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="camp-place">Lugar</label>
+        <input class="form-input" type="text" id="camp-place" maxlength="200" placeholder="Ej. Plaza principal, frente a la presidencia"/>
+        <div class="camp-map" id="camp-map" role="application" aria-label="Mapa para marcar el lugar de la campaña"></div>
+        <div class="camp-map-actions">
+          <span class="form-hint" id="camp-point-hint">Toca el mapa para marcar el punto (opcional). Los vecinos verán «Cómo llegar».</span>
+          <button type="button" class="link-btn" id="camp-point-clear" hidden onclick="clearCampaignPoint()">Quitar punto</button>
+        </div>
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="camp-image">Cartel (opcional)</label>
+        <img class="camp-img-preview" id="camp-image-preview" alt="Vista previa del cartel" hidden/>
+        <input class="form-input" type="file" id="camp-image" accept="image/jpeg,image/png,image/webp" onchange="pickCampaignImage(this)"/>
+        <div class="camp-map-actions">
+          <span class="form-hint">JPG, PNG o WebP de hasta 5 MB. Los vecinos lo verán en la app.</span>
+          <button type="button" class="link-btn" id="camp-image-clear" hidden onclick="clearCampaignImage()">Quitar cartel</button>
+        </div>
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="camp-items">Qué se recibe</label>
+        <input class="form-input" type="text" id="camp-items" maxlength="300" placeholder="Ej. Muebles, colchones, electrodomésticos"/>
+      </div>
+      <div class="form-field">
+        <span class="form-label">¿Quién la ve en la app?</span>
+        <div class="scope-opts">
+          <label><input type="radio" name="camp-scope" value="city" checked onchange="toggleScope()"/> Toda la población</label>
+          <label><input type="radio" name="camp-scope" value="routes" onchange="toggleScope()"/> Solo ciertas rutas</label>
+        </div>
+        <div class="route-list" id="camp-routes" hidden></div>
+      </div>
+      <div class="form-field">
+        <label class="check-line"><input type="checkbox" id="camp-notify" checked/> Avisar a los vecinos al publicarla (y un día antes)</label>
+        <span class="form-hint">Se avisa cuando la campaña está Planificada o Activa, entre 7:00 y 22:00.</span>
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="camp-notes">Notas internas</label>
+        <input class="form-input" type="text" id="camp-notes" placeholder="Solo para el municipio; no se muestra en la app"/>
+      </div>
+      <div class="form-field">
+        <label class="form-label">Estado</label>
+        <select class="form-select" id="camp-status">
+          <option value="planned">Planificada</option>
+          <option value="active">Activa</option>
+          <option value="completed">Completada</option>
+          <option value="cancelled">Cancelada</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn-new" onclick="submitCampaign(this)">Guardar campaña</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="/src/pages/page-5.js"></script>
+
+</body>
+</html>

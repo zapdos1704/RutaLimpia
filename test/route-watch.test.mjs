@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createRouteWatcher } from '../route-watch.js';
-import { prepareLine, pointAlong, buildTimeline, retimeTimeline, etaForPoint } from '../route-learning.js';
-import { haversineM } from '../geo.js';
+import { createRouteWatcher } from '../panel/src/route-watch.js';
+import { prepareLine, pointAlong, buildTimeline, retimeTimeline, etaForPoint } from '../panel/src/route-learning.js';
+import { haversineM } from '../panel/src/geo.js';
 
 const LAT0 = 20.05, LNG0 = -102.72;
 const M_LAT = 1 / 111320, M_LNG = 1 / (111320 * Math.cos(LAT0 * Math.PI / 180));

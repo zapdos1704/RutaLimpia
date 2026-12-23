@@ -1,5 +1,7 @@
 node_modules/
 .landing-build/
+.panel-build/
+.demo-build/
 .site-build/
 .vercel/
 test-results/

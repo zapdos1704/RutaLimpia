@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {
   prepareLine, nearestOnLine, pointAlong, sliceLine, buildTrace, simplifyLine, zoneFromRoute,
   buildTimeline, etaForPoint, fmtClock, fitRouteToPoints, createDeviationTracker, spliceDetour, rerouteAroundBlock, routeChange,
-} from '../route-learning.js';
-import { haversineM, pointInRing, ringSelfIntersects, polylineLengthM } from '../geo.js';
+} from '../panel/src/route-learning.js';
+import { haversineM, pointInRing, ringSelfIntersects, polylineLengthM } from '../panel/src/geo.js';
 
 const LAT0 = 20.05, LNG0 = -102.72;
 const M_LAT = 1 / 111320, M_LNG = 1 / (111320 * Math.cos(LAT0 * Math.PI / 180));

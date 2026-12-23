@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { simulateFleet } from '../fleet-schedule.js';
+import { simulateFleet } from '../panel/src/fleet-schedule.js';
 
 const base = {
   routes: [{ id: 'r', name: 'Centro', distance_km: 12, ai_minutes: 40 }],

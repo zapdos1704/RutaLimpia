@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <script>
+    try { document.documentElement.dataset.theme = localStorage.getItem('rl_theme') === 'dark' ? 'dark' : 'light'; } catch (e) { document.documentElement.dataset.theme = 'light'; }
+  </script>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<title>Incidencias · RutaLimpia</title>
+<meta name="theme-color" content="#051d4d"/>
+<link rel="icon" href="rutalimpia-logo.png"/>
+</head>
+<body data-shell="v2" data-page="incidencias" class="is-loading">
+<div class="app">
+  <div class="main">
+    <section class="view"><div class="page">
+
+      <section class="card one" aria-label="Incidencias">
+        <header class="one-top">
+          <div class="filters">
+            <button class="fbar-btn active" onclick="filterInc('all',this)">Todas <b data-count="all"></b></button>
+            <button class="fbar-btn" onclick="filterInc('alta',this)">Alta prioridad <b data-count="alta"></b></button>
+            <button class="fbar-btn" onclick="filterInc('atencion',this)">En atención <b data-count="atencion"></b></button>
+            <button class="fbar-btn" onclick="filterInc('resuelta',this)">Resueltas <b data-count="resuelta"></b></button>
+            <button class="fbar-btn" onclick="filterInc('dispositivo',this)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 5.9l.8-.8C19.6 3.7 17.8 3 16 3s-3.6.7-5 2.1l.8.8C13 4.8 14.5 4.2 16 4.2s3 .6 4.2 1.7zm-.9.8C18.4 5.8 17.2 5.3 16 5.3s-2.4.5-3.3 1.4l.8.8c.7-.7 1.6-1 2.5-1s1.8.3 2.5 1l.8-.8zM19 13h-2V9h-2v4H5c-1.1 0-2 .9-2 2v4c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-4c0-1.1-.9-2-2-2zM8 18H6v-2h2v2zm3.5 0h-2v-2h2v2zm3.5 0h-2v-2h2v2z"/></svg> Dispositivo <b data-count="dispositivo"></b></button>
+          </div>
+          <label class="search"><i data-lucide="search"></i><input id="search-inc" type="search" placeholder="Camión, ruta o motivo" aria-label="Buscar incidencia"/></label>
+          <button class="btn primary" id="inc-new" type="button" hidden onclick="openModal()"><i data-lucide="plus"></i><span>Nueva<span class="opt"> incidencia</span></span></button>
+        </header>
+        <div class="inc-list" id="inc-list"></div>
+      </section>
+    </div></section>
+  </div>
+</div>
+
+<!-- MODAL Nueva Incidencia -->
+<div class="modal-overlay" id="modal-overlay" onclick="handleOverlayClick(event)">
+  <div class="dialog" role="dialog">
+    <div class="modal-header">
+      <span class="modal-title"><svg class="ic ic-yellow" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg> <span id="inc-form-title">Nueva incidencia</span></span>
+      <button class="modal-close" onclick="closeModal()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-field">
+          <label class="form-label">Vehículo</label>
+          <select class="form-select" id="inc-vehicle"></select>
+        </div>
+        <div class="form-field">
+          <label class="form-label">Prioridad</label>
+          <select class="form-select" id="inc-priority">
+            <option value="high">Alta</option>
+            <option value="normal" selected>Normal</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label class="form-label">Ruta</label>
+          <select class="form-select" id="inc-route"></select>
+        </div>
+        <div class="form-field">
+          <label class="form-label">Turno</label>
+          <select class="form-select" id="inc-shift"></select>
+        </div>
+      </div>
+      <div class="form-field">
+        <label class="form-label">Conductor</label>
+        <select class="form-select" id="inc-driver"></select>
+      </div>
+      <div class="form-field">
+        <label class="form-label">Tipo de incidencia</label>
+        <select class="form-select" id="inc-type">
+          <option>Accidente de tráfico</option>
+          <option>Falla mecánica</option>
+          <option>Combustible insuficiente</option>
+          <option>Obstrucción de ruta</option>
+          <option>Falla de GPS / Señal</option>
+          <option>Otro</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label class="form-label">Descripción del motivo</label>
+        <textarea class="form-textarea" id="inc-desc" placeholder="Describe lo que ocurrió y las acciones tomadas…"></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label class="form-label">Fecha</label>
+          <input class="form-input" type="date" id="inc-date"/>
+        </div>
+        <div class="form-field">
+          <label class="form-label">Hora</label>
+          <input class="form-input" type="time" id="inc-time"/>
+        </div>
+      </div>
+      <div class="form-field">
+        <label class="form-label">Ubicación</label>
+        <input class="form-input" type="text" id="inc-location" placeholder="Ej. Calle Insurgentes esq. Constitución, Sahuayo"/>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn-submit" onclick="submitIncident(this)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="white"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+        Registrar
+      </button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="/src/pages/page-6.js"></script>
+
+</body>
+</html>

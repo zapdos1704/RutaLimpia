@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <script>
+    try { document.documentElement.dataset.theme = localStorage.getItem('rl_theme') === 'dark' ? 'dark' : 'light'; } catch (e) { document.documentElement.dataset.theme = 'light'; }
+  </script>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<title>Camiones · RutaLimpia</title>
+<meta name="theme-color" content="#051d4d"/>
+<link rel="icon" href="rutalimpia-logo.png"/>
+</head>
+<body data-shell="v2" data-page="camiones" class="is-loading">
+<div class="app">
+  <div class="main">
+    <section class="view"><div class="page">
+
+      <div class="kpis" style="--kpi-cols:4">
+        <article class="card kpi"><div class="k-label"><span class="k-ico opt"><i data-lucide="truck"></i></span>Camiones</div><div class="k-val" id="stat-total">—</div><div class="k-sub" id="stat-total-sub">&nbsp;</div></article>
+        <article class="card kpi"><div class="k-label"><span class="k-ico opt good"><i data-lucide="circle-check"></i></span>Activos</div><div class="k-val" id="stat-active">—</div><div class="k-sub" id="stat-active-sub">&nbsp;</div></article>
+        <article class="card kpi"><div class="k-label"><span class="k-ico opt"><i data-lucide="weight"></i></span>Capacidad total</div><div class="k-val" id="stat-capacity">—</div><div class="k-sub">por vuelta, toda la flota</div></article>
+        <article class="card kpi"><div class="k-label"><span class="k-ico opt warn"><i data-lucide="users"></i></span>Personal asignado</div><div class="k-val" id="stat-crew">—</div><div class="k-sub" id="stat-crew-sub">&nbsp;</div></article>
+      </div>
+
+      <div class="toolbar tight-phone">
+        <label class="search inline"><i data-lucide="search"></i><input id="truck-q" placeholder="Buscar por número, placa o persona" aria-label="Buscar camión" autocomplete="off"/></label>
+        <div class="filters" id="truck-filters"></div>
+        <div class="end"><button class="btn primary" id="truck-new" onclick="openTruckModal()"><i data-lucide="plus"></i><span>Agregar<span class="opt"> camión</span></span></button></div>
+      </div>
+
+      <div class="list-grid" id="truck-grid"></div>
+
+      <!-- Rastreadores y modelos (antes en «Rutas y dispositivos» del mapa). Solo el administrador municipal. -->
+      <article class="card" id="equipo" hidden>
+        <div class="card-h"><div><h2>Rastreadores y modelos</h2><p>El GPS de cada camión y los modelos de equipo del municipio. Sin rastreador, el panel no puede seguir al camión ni avisar si se sale de su ruta.</p></div></div>
+        <div id="equipo-host"></div>
+      </article>
+
+    </div></section>
+  </div>
+</div>
+
+<!-- MODAL: nuevo camión -->
+<div class="modal-overlay" id="truck-modal" onclick="if(event.target===this) closeTruckModal()">
+  <div class="dialog" style="--w:620px" role="dialog" aria-labelledby="truck-form-title">
+    <div class="modal-header">
+      <span class="modal-title"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9 1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg> <span id="truck-form-title">Nuevo camión</span></span>
+      <button class="modal-close" onclick="closeTruckModal()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-field">
+          <label class="form-label">Número económico *</label>
+          <input class="form-input" id="v-economic" placeholder="Ej. VH-005"/>
+        </div>
+        <div class="form-field">
+          <label class="form-label">Placas *</label>
+          <input class="form-input" id="v-plates" placeholder="Ej. ABC-123-D"/>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label class="form-label">Tipo</label>
+          <select class="form-select" id="v-type">
+            <option value="compactor">Compactador</option>
+            <option value="simple">Simple</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label class="form-label">Estado</label>
+          <select class="form-select" id="v-status">
+            <option value="active">Activo</option>
+            <option value="maintenance">Mantenimiento</option>
+            <option value="inactive">Inactivo</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label class="form-label">Capacidad (ton) *</label>
+          <input class="form-input" id="v-capacity" type="number" step="0.5" min="0" placeholder="10"/>
+        </div>
+        <div class="form-field">
+          <label class="form-label">Año</label>
+          <input class="form-input" id="v-year" type="number" min="1980" max="2100" placeholder="2020"/>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label class="form-label">Marca</label>
+          <input class="form-input" id="v-brand" placeholder="Ej. International"/>
+        </div>
+        <div class="form-field">
+          <label class="form-label">Modelo</label>
+          <input class="form-input" id="v-model" placeholder="Ej. 7400"/>
+        </div>
+      </div>
+      <div class="form-field">
+        <label class="form-label">Notas</label>
+        <input class="form-input" id="v-notes" placeholder="Observaciones del vehículo"/>
+      </div>
+      <div id="v-color-block"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeTruckModal()">Cancelar</button>
+      <button class="btn-new" onclick="submitTruck(this)">Guardar camión</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: asignar ruta -->
+<div class="modal-overlay" id="route-modal" onclick="if(event.target===this) closeRouteModal()">
+  <div class="dialog" role="dialog">
+    <div class="modal-header">
+      <span class="modal-title"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3 20.34 3.03 15 5.1 9 3 3.36 4.9c-.21.07-.36.25-.36.48V20.5c0 .28.22.5.5.5l.16-.03L9 18.9l6 2.1 5.64-1.9c.21-.07.36-.25.36-.48V3.5c0-.28-.22-.5-.5-.5zM15 19l-6-2.11V5l6 2.11V19z"/></svg> Asignar ruta</span>
+      <button class="modal-close" onclick="closeRouteModal()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-field">
+        <label class="form-label">Camión</label>
+        <input class="form-input" id="r-vehicle-name" disabled/>
+      </div>
+      <div class="form-field">
+        <label class="form-label">Ruta a asignar</label>
+        <select class="form-select" id="r-route"></select>
+      </div>
+      <div id="r-preview" class="route-preview"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeRouteModal()">Cancelar</button>
+      <button class="btn-new" onclick="submitRoute(this)">Asignar ruta</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: domicilios por carga -->
+<div class="modal-overlay" id="load-modal" onclick="if(event.target===this) closeLoadModal()">
+  <div class="dialog" role="dialog">
+    <div class="modal-header">
+      <span class="modal-title"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9 1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg> Domicilios por carga</span>
+      <button class="modal-close" onclick="closeLoadModal()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-field">
+        <label class="form-label">Camión</label>
+        <input class="form-input" id="l-vehicle-name" disabled/>
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="l-value">Domicilios que caben en una carga completa</label>
+        <input class="form-input" id="l-value" type="text" inputmode="decimal" autocomplete="off" placeholder="Ej. 120"/>
+      </div>
+      <div class="tc-color-note" id="l-hint">Es el valor de partida: el sistema lo va ajustando solo con cada carga real que el camión lleva al tiradero. Con él se avisa a los ciudadanos cuando el camión se llenará antes de llegar a su casa.</div>
+      <div class="del-error" id="l-error" style="display:none;margin-top:8px;padding:8px 10px;font-size:11px"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeLoadModal()">Cancelar</button>
+      <button class="btn-new" onclick="submitLoad(this)">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: asignar personal -->
+<div class="modal-overlay" id="crew-modal" onclick="if(event.target===this) closeCrewModal()">
+  <div class="dialog" role="dialog">
+    <div class="modal-header">
+      <span class="modal-title"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0-6c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2zm0 8c-3.31 0-9 1.67-9 5v3h18v-3c0-3.33-5.69-5-9-5zm-7 6v-.99c.2-.72 3.3-2.01 7-2.01s6.8 1.29 7 2v1H5z"/></svg> Asignar personal</span>
+      <button class="modal-close" onclick="closeCrewModal()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-field">
+        <label class="form-label">Camión</label>
+        <input class="form-input" id="c-vehicle-name" disabled/>
+      </div>
+      <div class="form-field">
+        <label class="form-label">Persona</label>
+        <select class="form-select" id="c-user"></select>
+      </div>
+      <div class="form-field">
+        <label class="form-label">Rol en la cuadrilla</label>
+        <select class="form-select" id="c-role">
+          <option value="driver">Conductor</option>
+          <option value="employee">Ayudante</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeCrewModal()">Cancelar</button>
+      <button class="btn-new" onclick="submitCrew(this)">Asignar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: eliminar camión -->
+<div class="modal-overlay" id="delete-modal" onclick="if(event.target===this) closeDeleteModal()">
+  <div class="dialog" role="dialog">
+    <div class="modal-header">
+      <span class="modal-title"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg> Eliminar camión</span>
+      <button class="modal-close" onclick="closeDeleteModal()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="del-target">
+        <div class="tc-avatar" id="d-avatar" style="width:40px;height:40px">
+          <svg viewBox="0 0 24 24"><path d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4z"/></svg>
+        </div>
+        <div>
+          <div class="del-target-id" id="d-economic">—</div>
+          <div class="del-target-sub" id="d-sub">—</div>
+        </div>
+      </div>
+
+      <div class="del-warning">
+        <strong>Esta acción no se puede deshacer.</strong>
+        Se eliminará el registro del camión y sus asignaciones de cuadrilla.
+        <div class="del-usage" id="d-usage">
+          <div class="del-usage-row">Revisando qué información tiene ligada…</div>
+        </div>
+      </div>
+
+      <div class="del-alt">
+        <svg class="ic ic-yellow" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg> Si el camión solo salió de circulación, <strong>darlo de baja</strong> es mejor:
+        deja de aparecer como activo pero conserva su historial de recolecciones y GPS.
+      </div>
+
+      <!-- Detalle técnico del rechazo de la base; solo aparece si algo falla -->
+      <div class="del-error" id="d-error" hidden>
+        <div class="de-title" id="d-error-title"></div>
+        <div class="de-msg" id="d-error-msg"></div>
+        <details class="de-raw">
+          <summary>Ver respuesta exacta de la base de datos</summary>
+          <code id="d-error-raw"></code>
+        </details>
+      </div>
+
+      <div class="form-field">
+        <label class="form-label" for="d-confirm">Escribe <span id="d-confirm-hint">—</span> para confirmar</label>
+        <input class="form-input" id="d-confirm" autocomplete="off" placeholder="Número económico del camión"/>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeDeleteModal()">Cancelar</button>
+      <button class="btn-warn" id="d-deactivate" onclick="deactivateFromModal(this)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg> Dar de baja</button>
+      <button class="btn-destructive" id="d-confirm-btn" disabled onclick="confirmDelete(this)">Eliminar definitivamente</button>
+      <button class="btn-destructive" id="d-force-btn" hidden onclick="confirmDelete(this, true)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 23a7 7 0 0 0 7-7c0-2-1-3.9-2.5-5.4l-.9 2.2a1 1 0 0 1-1.9-.2C13.4 9.9 12.6 7 10 4.5c-.4 3.1-1.6 4.6-2.8 6.1C5.9 12.2 5 13.9 5 16a7 7 0 0 0 7 7zm0-2a5 5 0 0 1-5-5c0-1.4.6-2.6 1.7-3.9.6-.8 1.3-1.6 1.8-2.7 1.1 1.6 1.7 3.2 2.1 4.4a3 3 0 0 0 5 1.1c.3.7.4 1.4.4 2.1a5 5 0 0 1-5 5z"/></svg> Eliminar con todo su historial</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="/src/pages/page-9.js"></script>
+</body>
+</html>

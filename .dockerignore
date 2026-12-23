@@ -1,6 +1,8 @@
 node_modules
 .git
 .landing-build
+.panel-build
+.demo-build
 .site-build
 .vercel
 test

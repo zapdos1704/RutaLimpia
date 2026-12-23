@@ -24,11 +24,11 @@ El servidor y los programas del dispositivo están en [Shooukoo/rutalimpia](http
 | Incidencias | Pausas, bloqueos y averías reportadas por los camiones | `page-6.html` |
 | Quejas | Reportes de los vecinos | `page-8.html` |
 
-El sitio público está en `landing/` y el inicio de sesión en `acceso.html`.
+El panel está en `panel/`: cada página tiene su código en `panel/src/pages/` y sus estilos en `panel/src/css/`. El inicio de sesión es `panel/acceso.html` y el sitio público está en `landing/`.
 
 ## Tecnologías
 
-- **Panel:** HTML, CSS y JavaScript, con MapLibre para los mapas
+- **Panel:** Vite y JavaScript, con Vue 3 en Quejas y MapLibre para los mapas
 - **Sitio público:** Vue 3, TypeScript, Vite, Tailwind y GSAP
 - **Datos e inicio de sesión:** Supabase (PostgreSQL y PostGIS)
 - **Calles:** OpenStreetMap y OSRM
@@ -44,7 +44,13 @@ npm run build
 npm run preview:panel
 ```
 
-Abre `http://127.0.0.1:3000/demo/page-4.html` para ver el panel con datos ficticios. Para trabajar solo en el sitio público usa `npm run dev`.
+Abre `http://127.0.0.1:3000/demo/page-4.html` para ver el panel con datos ficticios.
+
+Para trabajar con recarga automática:
+
+- `npm run dev:demo`: panel con datos ficticios, en `http://127.0.0.1:4181/page-4.html`
+- `npm run dev:panel`: panel real, en `http://127.0.0.1:3000/page-4.html` (necesita Supabase local)
+- `npm run dev`: sitio público
 
 ## Pruebas
 
@@ -52,7 +58,7 @@ Abre `http://127.0.0.1:3000/demo/page-4.html` para ver el panel con datos fictic
 npm test
 ```
 
-Son 122 pruebas. Cubren, entre otras cosas, las rutas, los horarios, la carga de los camiones y la privacidad de las fotos de los reportes.
+Son 128 pruebas. Cubren, entre otras cosas, las rutas, los horarios, la carga de los camiones y la privacidad de las fotos de los reportes.
 
 ## Más documentación
 

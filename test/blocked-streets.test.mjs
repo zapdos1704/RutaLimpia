@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clean, findNear, toRequest, SAME_STREET_M } from '../blocked-streets-core.js';
+import { clean, findNear, toRequest, SAME_STREET_M } from '../panel/src/blocked-streets-core.js';
 
 const LNG0 = -102.7245, LAT0 = 20.0538;
 const M_LAT = 1 / 110540;

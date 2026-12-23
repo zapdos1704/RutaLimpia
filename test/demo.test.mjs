@@ -1,27 +1,38 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, readdir, stat, mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { buildDemo } from '../tools/build-demo.mjs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { createDemoClient } from '../panel/demo/client.js';
+import { demoCopy, staticShell } from '../tools/vite-panel.mjs';
 
-const temp = await mkdtemp(join(tmpdir(),'rutalimpia-demo-'));
-test.after(()=>rm(temp,{recursive:true,force:true}));
-const root=pathToFileURL(temp+'/');
-await buildDemo(root);
-const file=name=>new URL('demo/'+name,root);
-const {createDemoClient}=await import(file('panel-client.js'));
+const panel = new URL('../panel/', import.meta.url);
+const read = path => readFileSync(new URL(path, panel), 'utf8');
+const demo = demoCopy(), shell = staticShell();
 const store=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)}};
 
-test('Las seis páginas y el catálogo usan la copia de prueba sin Supabase',async()=>{
-  for (const page of ['catalogo',...[1,4,5,6,8,9].map(n=>'page-'+n)]) {
-    const html=await readFile(file(page+'.html'),'utf8');
-    assert.match(html,/Content-Security-Policy/);
-    assert.match(html,/demo-nav.js\?v=/);
-    assert.doesNotMatch(html,/supabase\.co|@supabase\//);
+test('Cada página de la demo lleva su política de seguridad, el menú y ninguna referencia a Supabase', () => {
+  const pages = readdirSync(panel).filter(n => /^page-\d+\.html$/.test(n));
+  assert.equal(pages.length, 7);
+  for (const page of pages) {
+    const html = shell.transformIndexHtml.handler(demo.transformIndexHtml.handler(read(page)));
+    assert.match(html, /Content-Security-Policy" content="connect-src 'self' https:\/\/\*\.maptiler/, page);
+    assert.match(html, /<title>Demo · /, page);
+    assert.match(html, /class="topbar/, page);
+    assert.doesNotMatch(html, /supabase/i, page);
+    /* El único que toca sessionStorage es el propio script de preferencias de la demo. */
+    assert.doesNotMatch(html.replace(read('demo/preferences.js').trim(), ''), /(?:local|session)Storage\.(?:get|set|remove)Item\(/, page);
   }
-  assert.doesNotMatch(await readFile(file('panel-client.js'),'utf8'),/createClient\(|fetch\(|supabase\.co/);
+});
+
+test('La demo cambia el cliente de Supabase por el ficticio', () => {
+  assert.match(demo.resolveId('./panel-client.js', 'db.js'), /panel\/demo\/client\.js$/);
+  assert.equal(demo.resolveId('./db.js', 'x.js'), null);
+  assert.doesNotMatch(read('demo/client.js'), /createClient\(|fetch\(|supabase\.co/);
+});
+
+test('El menú de la demo usa la hoja de demostración', () => {
+  const nav = read('demo/nav.js');
+  assert.doesNotMatch(nav, /Demo · Menú/);
+  assert.match(nav, /id="sheet-demo"/);
 });
 
 test('Las pantallas comparten cambios y las pestañas independientes conservan su propia copia',async()=>{
@@ -47,24 +58,4 @@ test('La geocerca se refleja en el mapa y el historial permite restaurar',async(
 
 test('Una operación externa no disponible devuelve un error explícito',async()=>{
   assert.ok((await createDemoClient(store()).rpc('review_ai_candidate',{})).error);
-});
-
-test('Cada página de la demo carga la navegación local sin el cliente de Supabase', async () => {
-  const pages = (await readdir(new URL('demo/', root))).filter(name => /^page-\d+\.html$/.test(name));
-  assert.ok(pages.length > 0);
-  for (const page of pages) {
-    const html = await readFile(file(page), 'utf8');
-    assert.match(html, /<script\b[^>]*\bsrc=["']demo-nav\.js(?:\?v=[a-f0-9]+)?["'][^>]*>/i, page);
-    assert.doesNotMatch(html, /(?:src|href)=["'][^"']*(?:@supabase\/|supabase-js|supabase\.co)/i, page);
-  }
-});
-
-test('El menú de la demo usa la hoja de demostración', async () => {
-  const nav = await readFile(new URL('../tools/demo-nav.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(nav, /Demo · Menú/);
-  assert.match(nav, /id="sheet-demo"/);
-});
-
-test('La demo incluye la página de rutas y horarios', async () => {
-  assert.ok((await stat(file('page-10.html'))).isFile());
 });

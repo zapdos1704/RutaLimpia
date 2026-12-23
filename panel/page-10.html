@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <script>
+    try { document.documentElement.dataset.theme = localStorage.getItem('rl_theme') === 'dark' ? 'dark' : 'light'; } catch (e) { document.documentElement.dataset.theme = 'light'; }
+  </script>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<title>Rutas y horarios · RutaLimpia</title>
+<meta name="theme-color" content="#051d4d"/>
+<link rel="icon" href="rutalimpia-logo.png"/>
+</head>
+<body data-shell="v2" data-page="rutas" class="is-loading">
+<div class="app">
+  <div class="main">
+    <section class="view"><div class="page rp">
+
+      <!-- Arriba: vistas, aviso de la IA y Nueva ruta -->
+      <div class="toolbar">
+        <div class="seg" id="views" role="tablist" aria-label="Vista">
+          <button class="on" data-v="rutas" role="tab" aria-selected="true" data-keep><i data-lucide="route"></i>Rutas</button>
+          <button data-v="semana" role="tab" aria-selected="false" data-keep><i data-lucide="calendar-days"></i>Semana</button>
+          <button data-v="lugares" role="tab" aria-selected="false" data-keep><i data-lucide="map-pin"></i>Tiraderos y calles</button>
+          <button data-v="negocios" role="tab" aria-selected="false" data-keep hidden><i data-lucide="store"></i>Negocios</button>
+        </div>
+        <div class="end">
+          <button class="ai-pill" id="ai-pill" type="button" hidden><span class="si info"><i data-lucide="sparkles"></i></span><span class="t" id="ai-pill-t">IA de rutas <small>Modelos que propone la IA</small></span><b>Revisar</b></button>
+          <a class="btn primary" id="btn-new-route" href="page-1.html#nueva-ruta" hidden><i data-lucide="plus"></i>Nueva ruta</a>
+        </div>
+      </div>
+
+      <!-- ═══ Vista 1 · Rutas: lista a la izquierda, la ruta elegida a la derecha ═══ -->
+      <div class="rv" id="v-rutas" role="tabpanel">
+        <aside class="card rlist" aria-label="Lista de rutas">
+          <div class="rlist-h">
+            <label class="search"><i data-lucide="search"></i><input id="r-q" placeholder="Buscar ruta o camión" aria-label="Buscar ruta"></label>
+            <div class="seg" id="r-arch" aria-label="Mostrar"><button class="on" data-a="activa" data-keep>Activas <b id="n-act">0</b></button><button data-a="archivada" data-keep>Archivadas <b id="n-arch">0</b></button></div>
+          </div>
+          <div class="rlist-b" id="r-list"><div class="empty">Cargando rutas…</div></div>
+        </aside>
+        <article class="card rwork" id="r-work" aria-live="polite">
+          <div class="rw-head" id="rw-head"></div>
+          <div id="rw-alert"></div>
+          <div class="rw-map">
+            <div id="rmap" aria-label="Mapa de la ruta"></div>
+            <div class="rw-legend" id="rw-legend" hidden></div>
+            <div class="rw-maptools" id="rw-tools"></div>
+            <div class="rw-empty" id="rw-empty" hidden></div>
+          </div>
+          <dl class="rw-facts" id="rw-facts"></dl>
+          <div class="rw-tabs">
+            <div class="tabs" role="tablist" id="rw-tablist"></div>
+            <div class="rw-pane" data-pane="horario" id="p-horario"></div>
+            <div class="rw-pane" data-pane="trazo" id="p-trazo" hidden></div>
+            <div class="rw-pane" data-pane="calles" id="p-calles" hidden></div>
+          </div>
+        </article>
+      </div>
+
+      <!-- ═══ Vista 2 · Semana: todas las rutas por día ═══ -->
+      <div id="v-semana" role="tabpanel" hidden>
+        <article class="card">
+          <div class="card-h"><div><h2>Semana tipo</h2><p id="week-sub">Cuándo pasa cada ruta. Toca un horario para cambiarlo.</p></div>
+            <div class="end"><button class="btn" id="btn-plan" type="button" hidden><i data-lucide="flask-conical"></i>Plan de turnos</button></div></div>
+          <div id="week-error"></div>
+          <div class="table-wrap"><table class="week" id="week" aria-label="Horarios de la semana"></table></div>
+          <div class="legend week-legend"><span><i style="background:var(--brand)"></i>Horario activo</span><span class="sep"></span><span><span class="slot-mini"></span>En pausa</span><span class="sep"></span><span>Los horarios de «Todas las rutas» los ven los vecinos de cualquier ruta.</span></div>
+        </article>
+      </div>
+
+      <!-- ═══ Vista 3 · Tiraderos y calles cerradas ═══ -->
+      <div class="lv" id="v-lugares" role="tabpanel" hidden>
+        <article class="card lmap-card"><div id="lmap" aria-label="Mapa de tiraderos y calles cerradas"></div>
+          <div class="rw-legend"><span><i class="lg-dump"></i>Tiradero</span><span><i class="lg-closed-dot"></i>Calle cerrada</span><span><i class="lg-zone"></i>Zona de cada ruta</span></div></article>
+        <div class="stackcol">
+          <article class="card" id="dump-card">
+            <div class="card-h"><div><h2>Tiraderos</h2><p>Donde descargan los camiones. Al entrar a uno, el camión queda «vaciando» y la hora estimada de los vecinos se pausa.</p></div></div>
+            <div id="dump-host"><div class="empty">Cargando…</div></div>
+            <div id="dump-actions" hidden></div>
+          </article>
+          <article class="card">
+            <div class="card-h"><div><h2>Calles cerradas</h2><p>La IA no las usa al trazar una ruta.</p></div><div class="end"><button class="btn sm" id="closed-add" type="button" hidden><i data-lucide="plus"></i>Marcar calle</button></div></div>
+            <div id="closed-note"></div>
+            <div id="closed-form"></div>
+            <ul class="places" id="closed-list"></ul>
+          </article>
+        </div>
+      </div>
+
+      <!-- ═══ Vista 4 · Negocios registrados en la app ═══ -->
+      <div class="lv" id="v-negocios" role="tabpanel" hidden>
+        <article class="card lmap-card"><div id="bmap" aria-label="Mapa de negocios"></div>
+          <div class="rw-legend"><span><i class="lg-biz"></i>Negocio</span><span><i class="lg-biz off"></i>Fuera de toda ruta</span></div></article>
+        <article class="card biz-card">
+          <div class="card-h"><div><h2>Negocios</h2><p>Los que se registraron en la app de vecinos. Descarga la lista o imprímela numerada.</p></div></div>
+          <div id="biz-host"></div>
+        </article>
+      </div>
+
+    </div></section>
+  </div>
+</div>
+
+<!-- Agregar o cambiar un horario -->
+<div class="modal" id="modal-slot" style="--w:500px" role="dialog" aria-labelledby="ms-t">
+  <div class="m-head"><div><h2 id="ms-t">Horario</h2><p id="ms-sub">Los vecinos lo ven en su app.</p></div><button class="icon-btn sm" data-close aria-label="Cerrar" style="margin-left:auto"><i data-lucide="x"></i></button></div>
+  <form class="m-body form" id="ms-form" novalidate>
+    <label class="field"><span>Ruta</span><select class="select" name="routeId" id="ms-route"></select></label>
+    <div class="form-row" style="--cols:2">
+      <label class="field"><span>Día</span><select class="select" name="day" id="ms-day"></select></label>
+      <label class="field"><span>Hora de paso</span><input class="input" type="time" name="time" id="ms-time" required></label>
+    </div>
+    <div class="form-row" style="--cols:2">
+      <label class="field"><span>Residuo</span><select class="select" name="waste" id="ms-waste"></select></label>
+      <label class="field"><span>Zona <span class="hint">· opcional</span></span><input class="input" name="zone" id="ms-zone" maxlength="80" placeholder="Ej. Colonia Centro"></label>
+    </div>
+    <div class="setting"><div class="txt"><b>Activo</b><small>En pausa, los vecinos dejan de verlo</small></div><label class="switch"><input type="checkbox" name="active" id="ms-active" checked><span></span></label></div>
+    <div class="notice crit" id="ms-error" hidden></div>
+  </form>
+  <div class="m-foot">
+    <button class="btn danger-soft start" id="ms-del" type="button" hidden><i data-lucide="trash-2"></i>Quitar</button>
+    <button class="btn" data-close type="button">Cancelar</button>
+    <button class="btn primary" id="ms-save" type="button">Guardar</button>
+  </div>
+</div>
+
+<!-- Editar datos de la ruta -->
+<div class="modal" id="modal-route" style="--w:520px" role="dialog" aria-labelledby="mr-t">
+  <div class="m-head"><div><h2 id="mr-t">Datos de la ruta</h2><p>El trazo y la geocerca se cambian en el mapa.</p></div><button class="icon-btn sm" data-close aria-label="Cerrar" style="margin-left:auto"><i data-lucide="x"></i></button></div>
+  <form class="m-body form" id="mr-form" novalidate>
+    <label class="field"><span>Nombre</span><input class="input" name="name" id="mr-name" maxlength="80" required></label>
+    <label class="field"><span>Descripción <span class="hint">· colonias o notas</span></span><input class="input" name="description" id="mr-desc" maxlength="200"></label>
+    <div class="form-row" style="--cols:2" id="mr-kinds">
+      <label class="field"><span>Servicio</span><select class="select" name="service_kind" id="mr-service"><option value="public">Público general</option><option value="commercial">Comercial</option></select></label>
+      <label class="field"><span>Zona</span><select class="select" name="area_kind" id="mr-area"><option value="urban">Urbana</option><option value="rural">Rural</option></select></label>
+    </div>
+    <label class="field"><span>Camión</span><select class="select" name="vehicle_id" id="mr-vehicle"></select></label>
+    <div class="notice crit" id="mr-error" hidden></div>
+  </form>
+  <div class="m-foot">
+    <button class="btn" data-close type="button">Cancelar</button>
+    <button class="btn primary" id="mr-save" type="button">Guardar</button>
+  </div>
+</div>
+
+<!-- Plan de turnos y modelos de la IA (los mismos que antes vivían en la ventana del mapa) -->
+<div class="modal" id="modal-plan" style="--w:720px" role="dialog" aria-labelledby="mp-t">
+  <div class="m-head"><div><h2 id="mp-t">Plan de turnos</h2><p>Reparte las rutas de un día entre los camiones disponibles.</p></div><button class="icon-btn sm" data-close aria-label="Cerrar" style="margin-left:auto"><i data-lucide="x"></i></button></div>
+  <div class="m-body" id="plan-host"></div>
+</div>
+<div class="modal" id="modal-ai" style="--w:720px" role="dialog" aria-labelledby="ma-t">
+  <div class="m-head"><div><h2 id="ma-t">IA de rutas</h2><p>Versiones del modelo que traza las rutas. Una nueva solo se usa si la apruebas.</p></div><button class="icon-btn sm" data-close aria-label="Cerrar" style="margin-left:auto"><i data-lucide="x"></i></button></div>
+  <div class="m-body" id="ai-host"></div>
+</div>
+
+<script type="module" src="/src/pages/page-10.js"></script>
+</body>
+</html>

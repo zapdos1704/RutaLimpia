@@ -1,0 +1,3 @@
+/* Hojas de page-10.html en su orden. Van juntas en un solo archivo para que el orden no dependa del compilador. */
+@import './v2-legacy.css';
+@import './v2-rutas.css';

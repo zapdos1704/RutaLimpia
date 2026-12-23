@@ -6,12 +6,12 @@ const store = new Map();
 globalThis.localStorage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };
 
 const { readFile } = await import('node:fs/promises');
-const src = async f => readFile(new URL(`../${f}`, import.meta.url), 'utf8');
+const src = async f => readFile(new URL(`../panel/src/${f}`, import.meta.url), 'utf8');
 
 test('la IA y el OSRM apuntan al servidor de RutaLimpia', async () => {
   assert.match(await src('ai-routing.js'), /DEFAULT_AI_ENDPOINT = 'https:\/\/api\.rutalimpia\.online\/api\/v1\/ai\/route'/);
   assert.match(await src('trail.js'), /DEFAULT_OSRM = 'https:\/\/api\.rutalimpia\.online\/api\/v1\/ai\/osrm'/);
-  for (const f of ['ai-routing.js', 'trail.js', 'page-1.html', 'route-planning.js']) {
+  for (const f of ['ai-routing.js', 'trail.js', 'pages/page-1.js', 'route-planning.js']) {
     assert.doesNotMatch((await src(f)).replace(/RETIRED_BRIDGE.*|isRetiredBridge.*/g, ''), /workers\.dev\/(ai|osrm)/, f);
   }
 });
