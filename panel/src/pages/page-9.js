@@ -40,7 +40,7 @@ function renderStats() {
   $('stat-active-sub').textContent = by('inactive') ? `${by('inactive')} fuera de servicio` : 'Toda la flota disponible';
   $('stat-capacity').innerHTML = _vehicles.reduce((s, v) => s + Number(v.capacity_tons || 0), 0).toFixed(1) + ' <small>t</small>';
   $('stat-crew').textContent = _crew.length;
-  $('stat-crew-sub').textContent = noDriver ? `${noDriver} camión${noDriver === 1 ? '' : 'es'} sin chofer` : 'Todos tienen chofer';
+  $('stat-crew-sub').textContent = noDriver ? `${noDriver} ${noDriver === 1 ? 'camión' : 'camiones'} sin chofer` : 'Todos tienen chofer';
 }
 
 /* ── Color del camión en el mapa ──

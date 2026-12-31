@@ -294,7 +294,7 @@ window.setIncidentFilter = function(id) {
   const f = INCIDENT_FILTERS.find(x => x.id === id);
   if (f && id !== 'all') {
     const n = vehicles.filter(f.match).length;
-    showToast(n ? `${n} camión${n > 1 ? 'es' : ''}: ${f.label}` : `Sin camiones con: ${f.label}`, n ? 'info' : 'info');
+    showToast(n ? `${n} ${n > 1 ? 'camiones' : 'camión'}: ${f.label}` : `Sin camiones con: ${f.label}`, n ? 'info' : 'info');
   }
 };
 
@@ -322,7 +322,7 @@ function renderAlertStrip() {
 
   const title = blocked.length
     ? `${icon('construction')} ${blocked.length} con bloqueo de ruta${paused.length ? ` · ${icon('pause')} ${paused.length} en pausa` : ''}`
-    : `${icon('pause')} ${paused.length} camión${paused.length > 1 ? 'es' : ''} en pausa`;
+    : `${icon('pause')} ${paused.length} ${paused.length > 1 ? 'camiones' : 'camión'} en pausa`;
 
   strip.innerHTML = `<span class="as-title">${title}</span>` +
     blocked.map(v => pill(v, icon('construction'), v._state.blockedSince)).join('') +
@@ -925,7 +925,7 @@ function renderTrailStats() {
   /* Estos dos son la explicación de "me falta parte del recorrido": mejor
      decirlo que dejar al usuario mirando un trazo incompleto. */
   if (m.droppedFar) {
-    avisos.push(`⚠ ${m.droppedFar} posición${m.droppedFar > 1 ? 'es' : ''} quedaron a más de ${TRAIL_RADIUS_KM} km de la última y se descartaron por considerarse lecturas corruptas.`);
+    avisos.push(`⚠ ${m.droppedFar} ${m.droppedFar > 1 ? 'posiciones quedaron' : 'posición quedó'} a más de ${TRAIL_RADIUS_KM} km de la última y se ${m.droppedFar > 1 ? 'descartaron' : 'descartó'} por parecer ${m.droppedFar > 1 ? 'lecturas erróneas' : 'una lectura errónea'}.`);
   }
   if (m.reachedLimit) {
     avisos.push('⚠ Se alcanzó el máximo de posiciones por consulta: el recorrido puede estar recortado. Usa un periodo más corto.');

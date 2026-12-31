@@ -71,7 +71,7 @@ function renderFleet(fleet) {
       <td class="cell-muted nowrap">${f.t ? esc(timeAgo(f.t.timestamp || f.t.created_at)) : 'Nunca'}</td></tr>`;
   }).join('') || '<tr><td colspan="5" class="cell-muted">No hay camiones registrados.</td></tr>';
   const counts = FLEET_ORDER.map(k => [k, fleet.filter(f => f.state === k).length]);
-  $('fleet-count').textContent = `${fleet.length} camión${fleet.length === 1 ? '' : 'es'} registrado${fleet.length === 1 ? '' : 's'}`;
+  $('fleet-count').textContent = `${fleet.length} ${fleet.length === 1 ? 'camión' : 'camiones'} registrado${fleet.length === 1 ? '' : 's'}`;
   $('fleet-stack').innerHTML = counts.filter(c => c[1]).map(([k, n]) => `<span style="flex:${n};background:${FLEET_STATUS[k].color}" title="${FLEET_STATUS[k].label}: ${n}"></span>`).join('');
   $('fleet-status').innerHTML = counts.filter(([k, n]) => n || ['ruta', 'sinsenal', 'taller'].includes(k))
     .map(([k, n]) => `<li><span class="si ${FLEET_STATUS[k].cls}"><i data-lucide="${FLEET_STATUS[k].icon}"></i></span>${FLEET_STATUS[k].label}<b>${n}</b></li>`).join('');
@@ -168,7 +168,7 @@ function renderTelemetry(telem, fleet) {
   const off = fleet.filter(f => f.state === 'sinsenal').map(f => f.v.economic_number);
   const notes = [low.length && `${low.length} con batería baja (${low.join(', ')})`, off.length && `${off.length} sin señal (${off.join(', ')})`].filter(Boolean);
   $('telemetry').innerHTML = meter('Batería', bat, `${bat} %`) + meter('Señal celular', gsm, word(gsm)) + meter('Capacidad usada', cap, `${cap} %`)
-    + `<p class="muted" style="font-size:12.5px">${notes.length ? esc(notes.join(' · ')) : `Promedio de ${fresh.length} camión${fresh.length === 1 ? '' : 'es'} con señal.`}</p>`;
+    + `<p class="muted" style="font-size:12.5px">${notes.length ? esc(notes.join(' · ')) : `Promedio de ${fresh.length} ${fresh.length === 1 ? 'camión' : 'camiones'} con señal.`}</p>`;
 }
 function renderRouteTypes(colls) {
   const counts = {};
