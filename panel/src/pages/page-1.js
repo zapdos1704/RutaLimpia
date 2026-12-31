@@ -8,6 +8,7 @@ import {
   getSession, getCurrentUserProfile, getNotifications, signOut, updateRouteInfo,
 } from '../db.js';
 import * as municipalData from '../db.js';
+import { freeArea, pinPosition } from '../offscreen-pins.js';
 import { mapStyleFor, followTheme } from '../v2-map-style.js';
 import { icon } from '../icons.js';
 import { bridgeAuthHeaders } from '../bridge-auth.js';
@@ -436,9 +437,8 @@ function placeMarkers() {
 const hasPosition = v =>
   Number.isFinite(v?._lat) && Number.isFinite(v?._lng) && !(v._lat === 0 && v._lng === 0);
 
-/* Separación del borde. Se mide sobre el propio elemento para que la etiqueta
-   quede entera dentro del mapa y no pegada al canto. */
-const PIN_MARGIN_BASE = 54;
+/* Paneles que tapan parte del mapa: las etiquetas se colocan en lo que dejan libre. */
+const openMapPanels = () => [...document.querySelectorAll('.mapview .units:not(.collapsed), #vehicle-panel.open, #events-panel.open')];
 let _pinFrame = null;
 let _pinEls = {};
 
@@ -449,6 +449,10 @@ function offscreenLayer() {
     layer.id = 'offscreen-pins';
     layer.className = 'offscreen-pins';
     document.getElementById('map-stage')?.appendChild(layer);
+    /* Al abrir o cerrar un panel cambia el hueco libre, aunque el mapa no se mueva. */
+    const watcher = new MutationObserver(updateOffscreenPins);
+    document.querySelectorAll('.mapview .units, #vehicle-panel, #events-panel')
+      .forEach(el => watcher.observe(el, { attributes: true, attributeFilter: ['class'] }));
   }
   return layer;
 }
@@ -461,12 +465,19 @@ function updateOffscreenPins() {
   _pinFrame = requestAnimationFrame(() => { _pinFrame = null; renderOffscreenPins(); });
 }
 
+const offPinHtml = (v, angle) =>
+  `<span class="off-pin-arrow" style="transform:rotate(${angle}deg)">${icon('navigation')}</span>` +
+  `<span class="off-pin-id">${escapeHtml(v.economic_number)}</span>`;
+
 function renderOffscreenPins() {
   const layer = offscreenLayer();
   const canvas = map.getCanvas();
   const W = canvas.clientWidth, H = canvas.clientHeight;
   if (!W || !H) return;
 
+  /* offsetLeft y compañía no cuentan la animación de entrada del panel. */
+  const area = freeArea(W, H, openMapPanels().map(el =>
+    ({ left: el.offsetLeft, top: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight })));
   const candidatos = vehicles.filter(v => hasPosition(v) && matchesFilter(v));
   const vivos = new Set();
 
@@ -485,19 +496,14 @@ function renderOffscreenPins() {
         map.flyTo({ center: [v._lng, v._lat], zoom: Math.max(map.getZoom(), 15) });
         openVehicleById(v.id);
       });
+      el.innerHTML = offPinHtml(v, 0);   // con su texto, para medirla bien desde la primera vez
       layer.appendChild(el);
       _pinEls[v.id] = el;
     }
 
     /* Se acerca al borde más cercano dejando aire, y la flecha apunta al camión.
-       El margen horizontal cuenta el ancho real de la etiqueta (va centrada con
-       translate(-50%)), así que sin esto la mitad se salía del mapa. */
-    const anchoMedio = (el.offsetWidth || 90) / 2;
-    const altoMedio  = (el.offsetHeight || 24) / 2;
-    const mx = Math.min(W / 3, anchoMedio + PIN_MARGIN_BASE);
-    const my = Math.min(H / 3, altoMedio  + PIN_MARGIN_BASE);
-    const x = Math.max(mx, Math.min(W - mx, p.x));
-    const y = Math.max(my, Math.min(H - my, p.y));
+       Cuenta el tamaño real de la etiqueta, que va centrada con translate(-50%). */
+    const { x, y } = pinPosition(p, area, (el.offsetWidth || 90) / 2, (el.offsetHeight || 24) / 2);
     const ang = Math.atan2(p.y - y, p.x - x) * 180 / Math.PI;
 
     const color = colorForVehicle(v);
@@ -506,9 +512,7 @@ function renderOffscreenPins() {
     el.style.transform = `translate(-50%, -50%) translate(${x}px, ${y}px)`;
     el.style.setProperty('--pin-color', color);
     el.title = `${v.economic_number} — fuera de la vista. Pulsa para ir.`;
-    el.innerHTML =
-      `<span class="off-pin-arrow" style="transform:rotate(${ang}deg)">${icon('navigation')}</span>` +
-      `<span class="off-pin-id">${escapeHtml(v.economic_number)}</span>`;
+    el.innerHTML = offPinHtml(v, ang);
   });
 
   Object.keys(_pinEls).forEach(id => {
@@ -817,6 +821,13 @@ async function drawTrail() {
   /* Sin ajuste: se pinta el trazo crudo y se acabó. */
   if (!trailState.snap || !segments.length) {
     if (note) { note.className = 'vp-snap-note'; note.textContent = ''; }
+    paintTrail(segmentsToLines(segments), color);
+    return;
+  }
+
+  /* La demostración no se conecta al servidor de calles: se dice, en vez de mostrar un error. */
+  if (municipalData.sb.isDemo) {
+    if (note) { note.className = 'vp-snap-note'; note.textContent = 'En la demostración el trazo no se ajusta a las calles.'; }
     paintTrail(segmentsToLines(segments), color);
     return;
   }

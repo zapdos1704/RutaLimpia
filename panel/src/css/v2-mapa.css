@@ -302,7 +302,8 @@
 .vp-ev { flex-shrink:0; }
 
 /* ══ Camiones fuera de cuadro ══ */
-.offscreen-pins { position:absolute; inset:0; z-index:12; pointer-events:none; }
+/* Debajo de los paneles y botones (z-index 5 a 8): nunca debe tapar un control. */
+.offscreen-pins { position:absolute; inset:0; z-index:4; pointer-events:none; }
 .off-pin {
   position:absolute; top:0; left:0;
   display:flex; align-items:center; gap:5px;
@@ -820,7 +821,7 @@ html .units .ftab { height: 30px; font-size: 12.5px; padding: 0 10px; flex: 0 0 
 .units-open svg { width: 16px; height: 16px; }
 
 /* Herramientas del mapa */
-.mapview .maptools { position: absolute; top: 16px; right: 16px; left: 348px; display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: wrap; z-index: 7; pointer-events: none; }
+.mapview .maptools { position: absolute; top: 16px; right: 16px; left: 348px; bottom: auto; transform: none; display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: wrap; z-index: 7; pointer-events: none; }
 .mapview .maptools > * { pointer-events: auto; }
 .mapview.units-min .maptools { left: 170px; }
 .mapview .maplibregl-ctrl-top-right { top: 64px; right: 6px; }
